@@ -357,11 +357,14 @@ function renderOut() {
     });
   }
 
+  const chars = countChars(S.out.text);
   $('#outHint').textContent = !items.length
     ? ''
     : parts.length > 1
       ? `超过 ${fmtNum(S.settings.chunkSize)} 字，已切段。目标 AI 能吃长文就整段复制，输入框卡或会被截断再走分段。`
-      : '可以整段复制，也能直接推给别的 App。';
+      : chars > 8000
+        ? `${fmtNum(chars)} 字偏长，有些 App 会静默截断。发完核对一下最后一句还在不在。`
+        : '可以整段复制，也能直接推给别的 App。';
 }
 
 /* ---------- 渲染：更多 ---------- */
