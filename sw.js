@@ -1,4 +1,4 @@
-const CACHE = 'shoulong-v1';
+const CACHE = 'shoulong-v2';
 const SHELL = [
   './', './index.html', './app.css', './src/app.js', './src/db.js',
   './src/compose.js', './src/ocr.js', './manifest.webmanifest',
