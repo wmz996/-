@@ -43,7 +43,8 @@
       <label class="lbl" for="capText">粘贴 / 输入内容</label>
       <textarea id="capText" class="grow" rows="7" placeholder="在这里长按粘贴。没有复制按钮、剪贴板被锁的场合，用系统的「分享」送进来。"></textarea>
       <div class="row wrap" id="capSources"></div>
-      <input id="capNote" class="line" placeholder="标签（可选，比如：第 3 轮 / 电报私密频道）">
+      <input id="capSpeaker" class="line" placeholder="发言者 / AI 名称（可手动填写，如：ChatGPT）">
+      <input id="capNote" class="line" placeholder="补充说明（可选：第几轮、话题、备注）">
       <div class="row">
         <button class="btn primary" id="capSave">存入收件箱</button>
         <button class="btn" id="capClip">读剪贴板</button>
@@ -167,6 +168,23 @@
   <button class="tab" data-go="compose"><span>合成</span></button>
   <button class="tab" data-go="more"><span>更多</span></button>
 </nav>
+
+
+<!-- 页面内悬浮快速录入；网页不能覆盖其他 App -->
+<button class="quick-fab" id="quickFab" type="button" aria-label="快速收拢">＋</button>
+<section class="quick-panel" id="quickPanel" hidden aria-label="快速收拢">
+  <div class="cardhead">
+    <h2>快速收拢</h2>
+    <button class="link" id="quickClose" type="button">收起</button>
+  </div>
+  <input id="quickSpeaker" class="line" placeholder="谁说的？例如：DeepSeek">
+  <textarea id="quickText" rows="5" placeholder="粘贴或输入这段 AI 回复"></textarea>
+  <input id="quickNote" class="line" placeholder="补充说明（可选）">
+  <div class="row">
+    <button class="btn primary" id="quickSave" type="button">保存这段</button>
+    <button class="btn" id="quickGoInbox" type="button">查看收件箱</button>
+  </div>
+</section>
 
 <div class="toast" id="toast" hidden></div>
 
