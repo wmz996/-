@@ -598,7 +598,9 @@ function bind() {
   // 页面内悬浮快速录入（仅本页面可见，不是系统级跨 App 悬浮窗）
   const quickPanel = $('#quickPanel');
   const fab = $('#quickFab');
+  let suppressFabClick = false;
   fab.addEventListener('click', () => {
+    if (suppressFabClick) { suppressFabClick = false; return; }
     quickPanel.hidden = !quickPanel.hidden;
     if (!quickPanel.hidden) $('#quickSpeaker').focus();
   });
@@ -618,7 +620,7 @@ function bind() {
     fab.style.top = Math.max(4, Math.min(innerHeight - 62, drag.top + dy)) + 'px';
     fab.style.right = 'auto'; fab.style.bottom = 'auto';
   });
-  fab.addEventListener('pointerup', () => { drag = null; });
+  fab.addEventListener('pointerup', () => { if (drag && drag.moved) suppressFabClick = true; drag = null; });
   fab.addEventListener('pointercancel', () => { drag = null; });
   $('#quickClose').addEventListener('click', () => { quickPanel.hidden = true; });
   $('#quickSave').addEventListener('click', async () => {
