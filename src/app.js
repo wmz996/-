@@ -597,10 +597,29 @@ function bind() {
 
   // 页面内悬浮快速录入（仅本页面可见，不是系统级跨 App 悬浮窗）
   const quickPanel = $('#quickPanel');
-  $('#quickFab').addEventListener('click', () => {
+  const fab = $('#quickFab');
+  fab.addEventListener('click', () => {
     quickPanel.hidden = !quickPanel.hidden;
     if (!quickPanel.hidden) $('#quickSpeaker').focus();
   });
+  // 可拖动调整页面内悬浮按钮位置
+  let drag = null;
+  fab.addEventListener('pointerdown', e => {
+    drag = { x: e.clientX, y: e.clientY, left: fab.getBoundingClientRect().left,
+      top: fab.getBoundingClientRect().top, moved: false };
+    fab.setPointerCapture(e.pointerId);
+  });
+  fab.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
+    if (!drag.moved) return;
+    fab.style.left = Math.max(4, Math.min(innerWidth - 58, drag.left + dx)) + 'px';
+    fab.style.top = Math.max(4, Math.min(innerHeight - 62, drag.top + dy)) + 'px';
+    fab.style.right = 'auto'; fab.style.bottom = 'auto';
+  });
+  fab.addEventListener('pointerup', () => { drag = null; });
+  fab.addEventListener('pointercancel', () => { drag = null; });
   $('#quickClose').addEventListener('click', () => { quickPanel.hidden = true; });
   $('#quickSave').addEventListener('click', async () => {
     const text = $('#quickText').value.trim();
