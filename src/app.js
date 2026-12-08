@@ -211,23 +211,35 @@ function itemCard(it) {
 function startEdit(cardEl, body, it) {
   const txt = $('.txt', body);
   const acts = $('.acts', body);
+  const sourceInput = document.createElement('input');
+  sourceInput.className = 'line';
+  sourceInput.placeholder = '发言者 / AI 名称';
+  sourceInput.value = it.source || '';
+  const noteInput = document.createElement('input');
+  noteInput.className = 'line';
+  noteInput.placeholder = '补充说明';
+  noteInput.value = it.note || '';
   const ta = document.createElement('textarea');
   ta.value = it.text;
   ta.rows = 6;
-  txt.replaceWith(ta);
+  txt.replaceWith(sourceInput, noteInput, ta);
   acts.hidden = true;
   const row = document.createElement('div');
   row.className = 'row';
   const b1 = document.createElement('button'); b1.className = 'btn primary sm'; b1.textContent = '保存';
   const b2 = document.createElement('button'); b2.className = 'btn sm'; b2.textContent = '取消';
   b1.addEventListener('click', async () => {
-    await updateItem(it, { text: ta.value.trim() || it.text });
-    renderAll(); toast('已保存');
+    await updateItem(it, {
+      text: ta.value.trim() || it.text,
+      source: sourceInput.value.trim() || '其他',
+      note: noteInput.value.trim()
+    });
+    renderAll(); toast('内容和发言者已保存');
   });
   b2.addEventListener('click', renderInbox);
   row.append(b1, b2);
   body.appendChild(row);
-  ta.focus();
+  sourceInput.focus();
 }
 
 function renderInbox() {
@@ -486,14 +498,16 @@ function bind() {
     const text = cap.value.trim();
     if (!text) { toast('先放点内容进来'); return; }
     const srcBtn = $('#capSources .chip.on');
+    const speaker = $('#capSpeaker').value.trim();
     const it = await addItem({
       text,
-      source: srcBtn ? srcBtn.textContent : '其他',
+      source: speaker || (srcBtn ? srcBtn.textContent : '其他'),
       note: $('#capNote').value.trim()
     });
     cap.value = '';
     localStorage.removeItem('shoulong.draft');
     $('#capNote').value = '';
+    $('#capSpeaker').value = '';
     updateCapCount();
     renderAll();
     toast('已存入收件箱');
@@ -579,6 +593,29 @@ function bind() {
     if (!S.out.text) { toast('还没内容'); return; }
     download(`收拢-${stamp(Date.now()).replace(/[: ]/g, '-')}.md`, S.out.text, 'text/markdown;charset=utf-8');
     toast('已下载');
+  });
+
+  // 页面内悬浮快速录入（仅本页面可见，不是系统级跨 App 悬浮窗）
+  const quickPanel = $('#quickPanel');
+  $('#quickFab').addEventListener('click', () => {
+    quickPanel.hidden = !quickPanel.hidden;
+    if (!quickPanel.hidden) $('#quickSpeaker').focus();
+  });
+  $('#quickClose').addEventListener('click', () => { quickPanel.hidden = true; });
+  $('#quickSave').addEventListener('click', async () => {
+    const text = $('#quickText').value.trim();
+    if (!text) { toast('先放入一段内容'); $('#quickText').focus(); return; }
+    const speaker = $('#quickSpeaker').value.trim() || '其他';
+    await addItem({ text, source: speaker, note: $('#quickNote').value.trim() });
+    $('#quickText').value = '';
+    $('#quickNote').value = '';
+    renderAll();
+    quickPanel.hidden = true;
+    toast('已收拢：' + speaker);
+  });
+  $('#quickGoInbox').addEventListener('click', () => {
+    quickPanel.hidden = true;
+    switchView('inbox');
   });
 
   // 更多
