@@ -20,8 +20,9 @@ await page.click('.tab[data-go="inbox"]');
 await page.locator('#inboxList .item input[type=checkbox]').nth(0).check();
 await page.locator('#inboxList .item input[type=checkbox]').nth(1).check();
 
-const audit = async (name) => {
-  const res = await page.evaluate(() => {
+const audit = async (name, rootSel = 'body') => {
+  const res = await page.evaluate((rootSel) => {
+    const root = document.querySelector(rootSel) || document.body;
     const out = { overflowX: [], overlaps: [], clipped: [], contrast: [], covered: [] };
     const vw = innerWidth;
     const vis = el => {
@@ -31,14 +32,14 @@ const audit = async (name) => {
       return r.width > 0 && r.height > 0;
     };
     // 1 横向溢出
-    document.querySelectorAll('body *').forEach(el => {
+    root.querySelectorAll('*').forEach(el => {
       if (!vis(el)) return;
       const r = el.getBoundingClientRect();
       if (r.right > vw + 1.5 && !el.closest('.chips')) out.overflowX.push(`${el.tagName}.${el.className}=${Math.round(r.right)}`);
     });
     // 2 可点元素重叠
-    const taps = [...document.querySelectorAll('button,input,select,textarea,.item')].filter(vis)
-      .filter(el => !el.closest('.tabbar,.batchbar'));
+    const taps = [...root.querySelectorAll('button,input,select,textarea,.item')].filter(vis)
+      .filter(el => !el.closest('.tabbar,.batchbar') && !el.classList.contains('quick-fab'));
     for (let i = 0; i < taps.length; i++) {
       for (let j = i + 1; j < taps.length; j++) {
         const a = taps[i], b = taps[j];
@@ -50,7 +51,7 @@ const audit = async (name) => {
       }
     }
     // 3 文字被裁
-    document.querySelectorAll('.card, .item, .quota, .picked li, .tabbar, .batchbar, .btn, .chip').forEach(el => {
+    root.querySelectorAll('.card, .item, .quota, .picked li, .tabbar, .batchbar, .btn, .chip').forEach(el => {
       if (!vis(el)) return;
       const s = getComputedStyle(el);
       if (s.overflow === 'hidden' || s.textOverflow === 'ellipsis') return;
@@ -80,7 +81,7 @@ const audit = async (name) => {
       return [18, 16, 14];
     };
     const seen = new Set();
-    document.querySelectorAll('span,p,h1,h2,label,button,div.txt,.time,.hint').forEach(el => {
+    root.querySelectorAll('span,p,h1,h2,h3,label,button,div.txt,.time,.hint').forEach(el => {
       if (!vis(el)) return;
       const own = [...el.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()).map(n => n.textContent.trim()).join(' ');
       if (!own) return;
@@ -110,7 +111,7 @@ const audit = async (name) => {
     }
     scrollTo(0, 0);
     return out;
-  });
+  }, rootSel);
   console.log('\n== ' + name + ' ==');
   for (const [k, v] of Object.entries(res)) {
     if (v.length) console.log(` ${k} (${v.length}):\n   - ` + [...new Set(v)].slice(0, 8).join('\n   - '));
@@ -123,6 +124,23 @@ for (const v of ['inbox', 'capture', 'compose', 'more']) {
   await page.waitForTimeout(250);
   await audit(v);
 }
+
+// 批量条上的弹层
+await page.click('.tab[data-go="inbox"]');
+await page.waitForTimeout(250);
+await page.click('#batchbar [data-batch="collapse"]');
+await page.waitForTimeout(300);
+await audit('dialog', 'dialog.sheet');
+await page.locator('dialog.sheet .sheet-acts button').last().click();
+await page.waitForTimeout(200);
+await page.evaluate(() => { const S = window.__sl.S; S.picked = []; window.__sl.renderAll(); });
+await page.waitForTimeout(200);
+
+// 快速收拢面板
+await page.click('#quickFab');
+await page.waitForTimeout(250);
+await audit('quick-panel', '.quick-panel');
+await page.click('#quickClose');
 
 // 矮屏体检
 await page.setViewportSize({ width: 320, height: 568 });

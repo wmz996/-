@@ -1,4 +1,4 @@
-// 模板 + 分段，纯函数，方便单测
+// 模板 + 分段 + 文本工具，纯函数，方便单测
 
 export const TEMPLATES = [
   {
@@ -18,6 +18,21 @@ export const TEMPLATES = [
       '',
       blocks,
       extra ? '\n---- 另外 ----\n' + extra : ''
+    ].join('\n')
+  },
+  {
+    id: 'compare',
+    name: '对比表：拉到一张表里',
+    desc: '让 AI 把几家的观点压成一张对照表，适合快速看差异。',
+    build: (blocks, extra) => [
+      '下面是我从几个 AI 那里收来的回答。请把它们整理成一张对比表。',
+      '',
+      '表格列：来源 / 核心结论 / 关键依据 / 明显的风险或没说的前提。',
+      '要求：一格一句，不要复述整段；来源之间结论相同的合并成一行并注明；',
+      '表格下面再用三句话写：它们真正分歧在哪、哪边更可信、我还该去核实什么。',
+      '',
+      blocks,
+      extra ? '\n---- 补充要求 ----\n' + extra : ''
     ].join('\n')
   },
   {
@@ -54,8 +69,8 @@ export const TEMPLATES = [
   },
   {
     id: 'custom',
-    name: '自定义（在「更多」里改）',
-    desc: '用 {{blocks}} 放拼接好的内容，{{extra}} 放你补的那句。',
+    name: '自定义（下面就地改）',
+    desc: '用 {{blocks}} 放拼接好的内容，{{extra}} 放你补的那句。改完自动记住。',
     build: (blocks, extra, custom) => {
       const t = (custom && custom.trim()) || '{{blocks}}\n\n{{extra}}';
       return t.replace(/\{\{blocks\}\}/g, blocks).replace(/\{\{extra\}\}/g, extra || '');
@@ -63,7 +78,7 @@ export const TEMPLATES = [
   }
 ];
 
-export const SOURCES = ['ChatGPT', 'Claude', 'Gemini', 'Grok', 'DeepSeek', 'Kimi', '豆包', '元宝', 'Perplexity', '电报', '微信', '其他'];
+export const SOURCES = ['ChatGPT', 'Claude', 'Gemini', 'Grok', 'DeepSeek', 'Kimi', '豆包', '元宝', 'Perplexity', '电报', '微信', '分享', '其他'];
 
 const pad = n => String(n).padStart(2, '0');
 export function stamp(ts) {
@@ -88,9 +103,10 @@ export function buildBlocks(items) {
   if (groups.size === 1 && groups.has('')) {
     return items.map((it, i) => oneBlock(it, i)).join('\n\n');
   }
+  const named = [...groups.keys()].filter(Boolean);
   const out = [];
   for (const [g, arr] of groups) {
-    if (g) out.push(`== 会话：${g} ==`);
+    if (groups.size > 1 && g) out.push(`== 会话：${g} ==`);
     arr.forEach((it, i) => out.push(oneBlock(it, i)));
     out.push('');
   }
@@ -155,4 +171,57 @@ export const fmtNum = n => n.toLocaleString('en-US');
 
 export function preview(text, n = 90) {
   return (text || '').replace(/\s+/g, ' ').trim().slice(0, n);
+}
+
+// 内容指纹：去掉所有空白、统一大小写，用来找重复。纯函数，导入导出都能复算。
+export function normalizeForHash(text) {
+  return (text || '').replace(/\s+/g, '').toLowerCase();
+}
+
+export function hashText(text) {
+  const s = normalizeForHash(text);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36) + ':' + s.length.toString(36);
+}
+
+// 一条大杂烩拆成多条：优先认显式分隔（===、---、【第 N 条】、第 N 轮），
+// 没有显式分隔时，只在段落平均够长、条数不多的情况下按空行拆。
+export function splitItemText(text) {
+  const t = (text || '').trim();
+  if (!t) return [];
+
+  const byMarker = t.split(/\n(?=\s*(?:={2,}|-{3,}|【[^】\n]{1,24}】|第\s*\d+\s*[轮条问答]))/)
+    .map(s => s.trim()).filter(Boolean);
+  if (byMarker.length > 1) return byMarker;
+
+  const byPara = t.split(/\n\s*\n+/).map(s => s.trim()).filter(Boolean);
+  if (byPara.length > 1 && byPara.length <= 40) {
+    const avg = byPara.reduce((n, s) => n + s.length, 0) / byPara.length;
+    // 短句堆叠（列表、对话碎片）不拆；成段的正文才拆
+    if (avg >= 100 && byPara.every(s => s.length >= 24)) return byPara;
+  }
+  return [t];
+}
+
+// 粗略 token 估算：中日韩字符按 1 个算，其他按 4 字符 1 个
+export function estimateTokens(text) {
+  const s = text || '';
+  let cjk = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if ((c >= 0x3400 && c <= 0x9fff) || (c >= 0xf900 && c <= 0xfaff)) cjk++;
+  }
+  return Math.max(1, Math.round(cjk + (s.length - cjk) / 4));
+}
+
+// 标签输入解析：中文逗号、英文逗号、顿号、空格都算分隔
+export function parseTags(input) {
+  return [...new Set(String(input || '')
+    .split(/[,，、\s]+/)
+    .map(s => s.replace(/^#+/, '').trim())
+    .filter(s => s && s.length <= 24))].slice(0, 20);
 }

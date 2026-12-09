@@ -25,15 +25,25 @@
   <!-- 收件箱 -->
   <section class="view" id="view-inbox" data-view="inbox">
     <div class="toolbar">
-      <input type="search" id="search" placeholder="搜内容 / 来源 / 标签" autocomplete="off">
+      <input type="search" id="search" placeholder="搜内容 / 来源 / 标签，空格分词" autocomplete="off">
+      <select id="sortSel" class="sort" aria-label="排序方式">
+        <option value="new">最新</option>
+        <option value="old">最早</option>
+        <option value="long">最长</option>
+        <option value="short">最短</option>
+        <option value="source">按来源</option>
+      </select>
     </div>
     <div class="chips" id="filterChips">
       <button class="chip on" data-filter="all">全部</button>
       <button class="chip" data-filter="pinned">置顶</button>
       <button class="chip" data-filter="today">今天</button>
+      <button class="chip" data-filter="dup">重复</button>
       <button class="chip" data-filter="group">按会话</button>
     </div>
+    <div class="chips tags" id="tagChips" hidden></div>
     <div id="inboxList" class="list"></div>
+    <button class="btn ghost wide" id="loadMore" hidden>显示更多</button>
     <p class="empty" id="inboxEmpty">还没有内容。<br>去「抓取」放一段进来，或在别的 App 里长按文字 → 分享 → 收拢。</p>
   </section>
 
@@ -45,6 +55,7 @@
       <div class="row wrap" id="capSources"></div>
       <input id="capSpeaker" class="line" placeholder="发言者 / AI 名称（可手动填写，如：ChatGPT）">
       <input id="capNote" class="line" placeholder="补充说明（可选：第几轮、话题、备注）">
+      <input id="capTags" class="line" placeholder="标签（可空格分隔，如：论文 待核实）">
       <div class="row">
         <button class="btn primary" id="capSave">存入收件箱</button>
         <button class="btn" id="capClip">读剪贴板</button>
@@ -61,6 +72,13 @@
       <input type="file" id="ocrFile" accept="image/*" class="filebtn">
       <div class="hint" id="ocrStat"></div>
       <textarea id="ocrOut" class="grow" rows="4" placeholder="识别结果会出现在这里，可改完再存"></textarea>
+      <div class="row wrap">
+        <input id="ocrSpeaker" class="line grow1" placeholder="这段是谁说的（可选）">
+        <input id="ocrTags" class="line grow1" placeholder="标签（可选）">
+      </div>
+      <div class="row">
+        <button class="btn primary" id="ocrSave">存进收件箱</button>
+      </div>
     </div>
   </section>
 
@@ -84,6 +102,15 @@
       <label class="lbl" for="tpl">怎么合</label>
       <select id="tpl"></select>
       <p class="sub" id="tplDesc"></p>
+
+      <div id="customWrap" hidden>
+        <label class="lbl" for="customTpl">自定义模板</label>
+        <textarea id="customTpl" rows="6" class="mono" placeholder="{{blocks}} 是拼好的内容，{{extra}} 是你补的那句"></textarea>
+        <div class="row">
+          <button class="btn sm" id="customReset">恢复默认</button>
+          <span class="hint" id="customStat">改完自动保存</span>
+        </div>
+      </div>
 
       <label class="lbl" for="extra">补一句你想问的（会接在最后）</label>
       <textarea id="extra" rows="3" placeholder="比如：以上三份回答哪份更可信？还有哪些没说的？"></textarea>
@@ -112,7 +139,7 @@
 
     <div class="card" id="partsCard" hidden>
       <div class="cardhead"><h2>分段复制</h2><span class="tag" id="partsTag"></span></div>
-      <p class="sub">一次粘一大坨容易把输入法搞卡、也可能被截断。这里一段一段来，粘完回来点「下一段」。</p>
+      <p class="sub">一次粘一大坨容易把输入法搞卡、也可能被截断。这里一段一段来，粘完回来点「下一段」。整段复制始终不受字数限制。</p>
       <div class="row wrap" id="partsBtns"></div>
     </div>
   </section>
@@ -127,19 +154,41 @@
     </div>
 
     <div class="card">
-      <div class="cardhead"><h2>回收站</h2><span class="tag" id="trashTag">0</span></div>
-      <div id="trashList" class="list sm"></div>
-      <p class="empty sm" id="trashEmpty">空的。删掉的东西会先躺这儿 7 天。</p>
+      <div class="cardhead"><h2>库体检</h2><span class="tag" id="diagTag">—</span></div>
+      <div class="diag" id="diagBox"></div>
+      <div class="row wrap">
+        <button class="btn sm" id="dedupeBtn">查重并合并</button>
+        <button class="btn sm" id="persistBtn">申请常驻存储</button>
+        <button class="btn sm" id="snapshotBtn">恢复导入前快照</button>
+      </div>
+      <p class="hint" id="diagHint"></p>
     </div>
 
     <div class="card">
-      <div class="cardhead"><h2>备份</h2></div>
-      <p class="sub">全部数据只在这台手机里。换机或清缓存前导出一次。</p>
+      <div class="cardhead"><h2>回收站</h2><span class="tag" id="trashTag">0</span></div>
+      <div id="trashList" class="list sm"></div>
+      <p class="empty sm" id="trashEmpty">空的。删掉的东西会先躺这儿 7 天。</p>
+      <div class="row">
+        <button class="btn sm" id="trashClear">清空回收站</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="cardhead"><h2>备份</h2><span class="tag" id="backupTag"></span></div>
+      <p class="sub">全部数据只在这台手机里。换机或清缓存前导出一次。导入会先扫描，再让你选怎么合。</p>
       <div class="row wrap">
         <button class="btn" id="expJson">导出备份</button>
         <button class="btn" id="impJson">导入备份</button>
+        <button class="btn" id="expMd">导出 Markdown</button>
         <input type="file" id="impFile" accept="application/json,.json" hidden>
       </div>
+    </div>
+
+    <div class="card">
+      <div class="cardhead"><h2>收拢方式</h2></div>
+      <label class="field check"><input type="checkbox" id="autoShare"> 从别的 App 分享进来就直接存（不用再点保存）</label>
+      <label class="field check"><input type="checkbox" id="autoInbox"> 保存后自动回收件箱</label>
+      <p class="hint">分享进来的内容先落到本地，再在下次打开时入库；大段文字走 POST，不受地址栏长度限制。</p>
     </div>
 
     <div class="card">
@@ -158,8 +207,18 @@
 
 <!-- 批量条 -->
 <div class="batchbar" id="batchbar" hidden>
-  <span id="batchInfo">已选 0 条</span>
-  <button class="btn primary sm" id="batchGo">合并发送</button>
+  <div class="bb-main">
+    <span id="batchInfo">已选 0 条</span>
+    <button class="btn primary sm" id="batchGo">去合成</button>
+  </div>
+  <div class="bb-acts">
+    <button data-batch="tag">标签</button>
+    <button data-batch="pin">置顶</button>
+    <button data-batch="collapse">并一条</button>
+    <button data-batch="export">导出</button>
+    <button data-batch="del" class="del">删除</button>
+    <button data-batch="clear">取消</button>
+  </div>
 </div>
 
 <nav class="tabbar">
@@ -177,11 +236,15 @@
     <h2>快速收拢</h2>
     <button class="link" id="quickClose" type="button">收起</button>
   </div>
-  <input id="quickSpeaker" class="line" placeholder="谁说的？例如：DeepSeek">
-  <textarea id="quickText" rows="5" placeholder="粘贴或输入这段 AI 回复"></textarea>
-  <input id="quickNote" class="line" placeholder="补充说明（可选）">
-  <div class="row">
+  <div class="quick-body">
+    <input id="quickSpeaker" class="line" placeholder="谁说的？例如：DeepSeek">
+    <textarea id="quickText" rows="4" placeholder="粘贴或输入这段 AI 回复"></textarea>
+    <input id="quickNote" class="line" placeholder="补充说明（可选）">
+    <input id="quickTags" class="line" placeholder="标签（可选）">
+  </div>
+  <div class="row wrap quick-foot">
     <button class="btn primary" id="quickSave" type="button">保存这段</button>
+    <button class="btn" id="quickClip" type="button">读剪贴板</button>
     <button class="btn" id="quickGoInbox" type="button">查看收件箱</button>
   </div>
 </section>

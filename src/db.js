@@ -1,6 +1,6 @@
-// 极简 IndexedDB 封装：items 表 + kv 表
+// 极简 IndexedDB 封装：items（内容）、kv（设置/快照）、share（系统分享的待处理投递）
 const NAME = 'shoulong';
-const VER = 1;
+const VER = 2;
 let _p = null;
 
 function open() {
@@ -14,6 +14,9 @@ function open() {
         s.createIndex('createdAt', 'createdAt');
       }
       if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+      if (!db.objectStoreNames.contains('share')) {
+        db.createObjectStore('share', { keyPath: 'id', autoIncrement: true });
+      }
     };
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
@@ -65,7 +68,20 @@ export const db = {
       r.onerror = () => rej(r.error);
     }));
   },
-  kvSet(k, v) { return tx('kv', 'readwrite', s => s.put(v, k)); }
+  kvSet(k, v) { return tx('kv', 'readwrite', s => s.put(v, k)); },
+
+  // 系统分享（POST）先落到这里，页面启动时再取走
+  async pendingShares() {
+    const db0 = await open();
+    return new Promise((res, rej) => {
+      const t = db0.transaction('share', 'readonly');
+      const r = t.objectStore('share').getAll();
+      r.onsuccess = () => res(r.result || []);
+      r.onerror = () => rej(r.error);
+    });
+  },
+  addShare(payload) { return tx('share', 'readwrite', s => s.add(payload)); },
+  clearShares() { return tx('share', 'readwrite', s => s.clear()); }
 };
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);

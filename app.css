@@ -193,3 +193,117 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
 .quick-panel textarea{margin-top:9px}
 .quick-panel .line{margin-top:8px}
 .quick-panel .row{display:flex;flex-wrap:wrap}
+
+/* ---------- 2026-12 增补 ---------- */
+.toolbar{display:flex;gap:8px;align-items:center}
+.toolbar input[type=search]{flex:1;min-width:0}
+.toolbar .sort{
+  width:auto;flex:0 0 auto;padding:9px 30px 9px 10px;font-size:12.5px;color:var(--muted);
+  background-color:var(--surface);
+}
+.grouph{
+  font-size:11.5px;color:var(--dim);letter-spacing:.04em;
+  padding:6px 4px 2px;border-bottom:1px solid var(--line);margin-top:2px;
+}
+.btn.wide{width:100%;justify-content:center;color:var(--muted)}
+.btn.danger{background:#3a201a;border-color:#5a2f24;color:#f0b4a2;font-weight:600}
+.pill.tagpill{
+  font:inherit;font-size:11px;padding:1px 7px;border-radius:99px;
+  background:#262b23;color:#b7cfa6;border:1px solid #36402f;
+}
+.pill.dup{background:#33241c;color:#f0b48a;border-color:#4a3325}
+mark{background:#5a4420;color:#ffe2b0;border-radius:3px;padding:0 1px}
+.row.tight{margin-top:6px;gap:6px}
+.grow1{flex:1;min-width:0}
+.turnin{width:78px;flex:0 0 auto;text-align:center}
+.editor{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.editor textarea{margin-top:2px}
+.acts[hidden]{display:none}
+
+/* 收起时给一点渐隐，提示还能点开 */
+.item:not(.open) .txt{
+  -webkit-mask-image:linear-gradient(180deg,#000 72%,rgba(0,0,0,.15));
+  mask-image:linear-gradient(180deg,#000 72%,rgba(0,0,0,.15));
+}
+.item.open .txt{-webkit-mask-image:none;mask-image:none}
+
+/* 批量条：两行，压在悬浮按钮上面 */
+.batchbar{
+  display:block;padding:8px 10px calc(8px);
+  bottom:calc(68px + var(--safe-b));z-index:45;
+}
+.batchbar .bb-main{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.batchbar .bb-acts{display:flex;gap:2px;margin-top:6px;flex-wrap:wrap}
+.batchbar .bb-acts button{
+  flex:1 1 auto;min-height:32px;padding:0 6px;border-radius:7px;
+  font-size:12px;color:#d8c9b2;
+}
+.batchbar .bb-acts button:active{background:#3a3226}
+.batchbar .bb-acts .del{color:#f0a48c}
+body.has-batch{padding-bottom:calc(176px + var(--safe-b))}
+body.has-batch .quick-fab{display:none}
+body.has-batch .quick-panel{bottom:calc(196px + var(--safe-b))}
+
+.toast-act{
+  margin-left:10px;font:inherit;font-size:13px;font-weight:650;color:#7a4a12;
+  text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:2px 4px;
+}
+
+/* 弹层 */
+dialog.sheet{
+  width:min(420px,calc(100vw - 32px));margin:auto;padding:18px;
+  background:var(--surface);color:var(--text);border:1px solid #4b4034;border-radius:16px;
+  box-shadow:0 20px 60px rgba(0,0,0,.6);
+}
+dialog.sheet::backdrop{background:rgba(0,0,0,.55)}
+dialog.sheet h3{font-size:15.5px;font-weight:650;margin-bottom:8px}
+dialog.sheet .sheet-body{font-size:13px;color:var(--muted);line-height:1.65;white-space:pre-wrap;margin-bottom:10px}
+dialog.sheet .line{margin-bottom:10px}
+dialog.sheet .sheet-acts{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+dialog.sheet .sheet-acts .btn{width:100%;min-height:44px}
+
+/* 库体检 */
+.diag{display:flex;flex-direction:column;gap:0;margin-bottom:4px}
+.diagrow{
+  display:flex;justify-content:space-between;gap:12px;font-size:12.5px;
+  padding:7px 2px;border-bottom:1px solid var(--line);
+}
+.diagrow span{color:var(--muted);flex:0 0 auto}
+.diagrow b{font-weight:500;color:var(--text);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.diagrow:last-child{border-bottom:0}
+
+/* 快速面板在有键盘时也别顶出屏幕 */
+.quick-panel{max-height:min(70vh,640px);overflow:auto}
+.quick-panel input.line{width:100%}
+
+/* 深色复选框：默认的白方块在暗色列表里太扎眼 */
+input[type=checkbox]{
+  appearance:none;-webkit-appearance:none;width:18px;height:18px;border-radius:5px;
+  border:1.5px solid #4d443a;background:#171512;position:relative;flex:0 0 auto;
+}
+input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
+input[type=checkbox]:checked::after{
+  content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;
+  border:solid #2a1c09;border-width:0 2px 2px 0;transform:rotate(45deg);
+}
+
+/* 合成/更多页有自己的表单，悬浮按钮就别压正文了 */
+body[data-view="compose"] .quick-fab,
+body[data-view="more"] .quick-fab{display:none}
+
+/* 快速收拢：改成贴底的抽屉，别铺满整屏、别压住底部按钮 */
+.quick-panel{
+  left:auto;right:12px;bottom:calc(72px + var(--safe-b));
+  width:min(440px,calc(100vw - 24px));
+  max-height:min(62vh,560px);overflow:auto;
+}
+body.quick-open .quick-fab{display:none}
+body.quick-open .toast{bottom:auto;top:calc(64px + var(--safe-t))}
+
+/* 面板内部的滚动区跟按钮分开：小屏也够得着「保存」 */
+.quick-panel{display:flex;flex-direction:column;gap:8px}
+.quick-panel .cardhead{flex:0 0 auto;margin-bottom:0}
+.quick-panel .quick-body{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.quick-panel .quick-body .line,.quick-panel .quick-body textarea{margin-top:0}
+.quick-panel textarea{min-height:72px;max-height:26vh}
+.quick-panel .quick-foot{flex:0 0 auto;margin-top:0}
