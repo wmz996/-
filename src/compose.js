@@ -72,8 +72,10 @@ export function stamp(ts) {
 }
 
 export function oneBlock(item, idx) {
-  const head = `【${item.source || '未标注'}${item.note ? '｜' + item.note : ''}${item.turn ? '｜第' + item.turn + '轮' : ''}】`;
-  return `${head} ${stamp(item.createdAt)}\n${(item.text || '').trim()}`;
+  const meta = [`来源：${item.source || '未标注'}`];
+  if (item.note) meta.push(`补充说明：${item.note}`);
+  if (item.turn) meta.push(`轮次：第${item.turn}轮`);
+  return `【第 ${idx + 1} 条】\n${meta.join('\n')}\n\n--- 原文开始 ---\n${item.text || ''}\n--- 原文结束 ---`;
 }
 
 export function buildBlocks(items) {
@@ -92,13 +94,13 @@ export function buildBlocks(items) {
     arr.forEach((it, i) => out.push(oneBlock(it, i)));
     out.push('');
   }
-  return out.join('\n').trim();
+  return out.join('\n');
 }
 
 export function buildPrompt(items, opts = {}) {
   const tpl = TEMPLATES.find(t => t.id === (opts.tpl || 'verify')) || TEMPLATES[0];
   const blocks = buildBlocks(items);
-  const text = tpl.build(blocks, (opts.extra || '').trim(), opts.custom).replace(/\n{4,}/g, '\n\n\n').trim();
+  const text = tpl.build(blocks, opts.extra || '', opts.custom);
   return { text, parts: splitBalanced(text, opts.chunkSize || 3000) };
 }
 
