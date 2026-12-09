@@ -7,7 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const S = {
   items: [],
   settings: {
-    tpl: 'verify', chunkSize: 3000, chunkMark: true, custom: '',
+    tpl: 'merge', chunkSize: 3000, chunkMark: true, custom: '', formatVersion: 2,
     quotas: [
       { name: 'ChatGPT', used: 0, limit: 2 },
       { name: 'Claude', used: 0, limit: 2 },
@@ -83,6 +83,10 @@ const live = () => S.items.filter(i => !i.deleted);
 async function load() {
   const st = await db.kvGet('settings', null);
   if (st) Object.assign(S.settings, st);
+  if (st && !st.formatVersion) {
+    if (S.settings.tpl === 'verify') S.settings.tpl = 'merge';
+    S.settings.formatVersion = 2;
+  }
   if (S.settings.quotaDate !== todayKey()) {
     S.settings.quotaDate = todayKey();
     (S.settings.quotas || []).forEach(q => { q.used = 0; });
@@ -109,7 +113,7 @@ async function addItem({ text, source = '其他', note = '', group = '', turn = 
     if (m) turn = Number(m[1]);
   }
   const it = {
-    id: uid(), text: text.trim(), source, note, group, turn: Number(turn) || 0,
+    id: uid(), text, source, note, group, turn: Number(turn) || 0,
     createdAt: Date.now(), updatedAt: Date.now(), pinned: false, deleted: false
   };
   await db.put(it);
@@ -125,7 +129,7 @@ async function updateItem(it, patch) {
 function parseShare() {
   const u = new URL(location.href);
   const text = [u.searchParams.get('text'), u.searchParams.get('title'), u.searchParams.get('url')]
-    .filter(Boolean).join('\n').trim();
+    .filter(Boolean).join('\n');
   if (!text) return;
   history.replaceState(null, '', location.pathname);
   $('#capText').value = text;
@@ -230,7 +234,7 @@ function startEdit(cardEl, body, it) {
   const b2 = document.createElement('button'); b2.className = 'btn sm'; b2.textContent = '取消';
   b1.addEventListener('click', async () => {
     await updateItem(it, {
-      text: ta.value.trim() || it.text,
+      text: ta.value || it.text,
       source: sourceInput.value.trim() || '其他',
       note: noteInput.value.trim()
     });
@@ -495,8 +499,8 @@ function bind() {
   });
 
   $('#capSave').addEventListener('click', async () => {
-    const text = cap.value.trim();
-    if (!text) { toast('先放点内容进来'); return; }
+    const text = cap.value;
+    if (!text.trim()) { toast('先放点内容进来'); return; }
     const srcBtn = $('#capSources .chip.on');
     const speaker = $('#capSpeaker').value.trim();
     const it = await addItem({
@@ -624,8 +628,8 @@ function bind() {
   fab.addEventListener('pointercancel', () => { drag = null; });
   $('#quickClose').addEventListener('click', () => { quickPanel.hidden = true; });
   $('#quickSave').addEventListener('click', async () => {
-    const text = $('#quickText').value.trim();
-    if (!text) { toast('先放入一段内容'); $('#quickText').focus(); return; }
+    const text = $('#quickText').value;
+    if (!text.trim()) { toast('先放入一段内容'); $('#quickText').focus(); return; }
     const speaker = $('#quickSpeaker').value.trim() || '其他';
     await addItem({ text, source: speaker, note: $('#quickNote').value.trim() });
     $('#quickText').value = '';
