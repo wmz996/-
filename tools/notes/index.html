@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f4ed">
+<title>记录</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./" aria-label="返回列表"><span class="seal">记</span><span class="brand-text"><b>记录</b><i>LOCAL ONLY</i></span></a>
+  <label class="quick"><input id="search" type="search" placeholder="搜索标题、标签、全文" autocomplete="off"></label>
+  <button class="icon-btn" id="theme" aria-label="切换主题">◐</button>
+</header>
+<main id="view"><div class="loading">正在打开…</div></main>
+<nav class="tabbar">
+  <button class="tab on" data-view="list">记录</button>
+  <button class="tab" data-view="accounts">账号</button>
+  <button class="tab" data-action="backup">备份</button>
+  <button class="tab primary" data-action="new">＋ 新建</button>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<input id="import-file" type="file" accept=".json,application/json" hidden>
+<script src="./app.js"></script>
+</body></html>

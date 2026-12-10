@@ -1,0 +1,9 @@
+{
+  "name":"记录",
+  "short_name":"记录",
+  "start_url":"./",
+  "scope":"./",
+  "display":"standalone",
+  "background_color":"#f7f4ed",
+  "theme_color":"#f7f4ed"
+}
