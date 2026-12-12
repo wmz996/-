@@ -42,17 +42,49 @@ out+='<div style="padding:10px 14px"><button onclick="_app.addItem('+si+')" styl
 function openModal(title,body,foot){$("mTitle").textContent=title;$("mBody").innerHTML=body;$("mFoot").innerHTML=foot||"";$("modal").classList.add("show");}
 function closeModal(){$("modal").classList.remove("show");}
 function download(name,content,type){const a=document.createElement("a"),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
-async function copy(text){try{await navigator.clipboard.writeText(text);alert("已复制");}catch(e){const t=document.createElement("textarea");t.value=text;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove();alert("已尝试复制；若失败请手动导出。");}}
+function copy(text){const t=document.createElement("textarea");t.value=String(text??"");t.setAttribute("readonly","");t.style.cssText="position:fixed;left:0;top:0;width:100%;height:1px;opacity:0.01;font-size:16px;";document.body.appendChild(t);t.focus();t.select();let ok=false;try{ok=document.execCommand("copy")===true;}catch(e){}t.remove();alert(ok?"已复制":"复制失败，请使用 HTML 导出或手动选择文本。");return ok;}
+
+function markdownForExport(value){
+const box=document.createElement("div");box.innerHTML=parseMD(value);
+box.querySelectorAll("table").forEach(el=>{el.setAttribute("border","1");el.style.cssText="border-collapse:collapse;width:100%;margin:10px 0;font-size:14px;border:1px solid #ccc;"});
+box.querySelectorAll("th").forEach(el=>el.style.cssText="border:1px solid #ccc;padding:8px;background:#f3f4f6;text-align:left;");
+box.querySelectorAll("td").forEach(el=>el.style.cssText="border:1px solid #ccc;padding:8px;text-align:left;");
+return box.innerHTML;
+}
+function buildProjectRichHTML(proj){
+let html='<div style="font-family:Arial,sans-serif;color:#333;line-height:1.6;"><h1 style="color:#111827;">'+esc(proj.name)+'</h1>';
+(proj.stages||[]).forEach(st=>{
+html+='<h2 style="color:#2563eb;border-bottom:2px solid #2563eb;padding-bottom:8px;margin-top:24px;">'+esc(st.name)+'</h2>';
+(st.items||[]).forEach(it=>{
+html+='<h3 style="color:#111827;margin-top:16px;">'+esc(it.name)+'</h3>';
+Object.keys(it.fields||{}).forEach(k=>{if(it.fields[k])html+='<div style="margin-bottom:12px;"><strong>'+esc(k)+'：</strong><div>'+markdownForExport(it.fields[k])+'</div></div>';});
+});
+});
+return html+'</div>';
+}
+function copyRichHTML(html,message){
+const tempDiv=document.createElement("div");tempDiv.contentEditable="true";tempDiv.setAttribute("role","textbox");
+tempDiv.style.cssText="position:fixed;left:0;top:0;width:100%;max-height:60vh;overflow:auto;opacity:0.01;z-index:2147483647;background:#fff;color:#000;user-select:text;-webkit-user-select:text;";
+tempDiv.innerHTML=window.DOMPurify?DOMPurify.sanitize(html):html;document.body.appendChild(tempDiv);
+const selection=window.getSelection(),previous=[];if(selection){for(let i=0;i<selection.rangeCount;i++)previous.push(selection.getRangeAt(i).cloneRange());}
+let ok=false;
+try{tempDiv.focus();const range=document.createRange();range.selectNodeContents(tempDiv);selection.removeAllRanges();selection.addRange(range);ok=document.execCommand("copy")===true;}
+catch(e){console.warn("富文本复制失败",e);}
+finally{tempDiv.remove();if(selection){selection.removeAllRanges();previous.forEach(r=>{try{selection.addRange(r);}catch(e){}});}}
+alert(ok?message:"复制失败。请换用 Chrome 浏览器重试，或使用下方 HTML 导出。");return ok;
+}
+
 function itemMD(it){let s="### "+it.name+"\n\n";Object.keys(it.fields||{}).forEach(k=>{if(it.fields[k])s+="**"+k+"**：\n"+it.fields[k]+"\n\n";});return s;}
 function projectMD(p){let s="# "+p.name+"\n\n";p.stages.forEach(st=>{s+="## "+st.name+"\n\n";st.items.forEach(it=>s+=itemMD(it));});return s;}
 window._app={
+copyWholeProjectRich(){const proj=active();if(!proj)return alert("当前没有项目");copyRichHTML(buildProjectRichHTML(proj),"完整项目已复制。现在可粘贴到微信或 Word。");},
 toggleItem(si,ii){$("item-"+si+"-"+ii).classList.toggle("open");},
 editItem(si,ii){const it=active().stages[si].items[ii];let b='<div class="field"><label>条目名称</label><input id="f_name" value="'+esc(it.name)+'"></div>';Object.keys(it.fields||{}).forEach(k=>{const v=String(it.fields[k]??"");const long=v.length>50||/输入|输出|结论|备注|说明|记录|原文|表格/.test(k);b+='<div class="field"><label>'+esc(k)+(long?'（支持 Markdown 表格）':'')+'</label>'+(long?'<textarea data-k="'+esc(k)+'">'+esc(v)+'</textarea>':'<input data-k="'+esc(k)+'" value="'+esc(v)+'">')+'</div>';});b+='<button onclick="_app.addField('+si+','+ii+')">＋ 自定义字段</button>';openModal("编辑条目",b,'<button style="background:#2563eb;color:white" onclick="_app.saveItem('+si+','+ii+')">保存</button><button onclick="_app.copyItemRich('+si+','+ii+')">复制富文本</button><button onclick="_app.copyItemMarkdown('+si+','+ii+')">复制纯 MD</button><button style="background:#fee2e2" onclick="_app.delItem('+si+','+ii+')">删除</button>');},
 saveItem(si,ii){const it=active().stages[si].items[ii];it.name=$("f_name").value.trim()||it.name;document.querySelectorAll("#mBody [data-k]").forEach(el=>it.fields[el.dataset.k]=el.value);closeModal();save();},
 delItem(si,ii){if(!confirm("确定删除此条目？"))return;active().stages[si].items.splice(ii,1);closeModal();save();},
 addField(si,ii){const k=prompt("输入新字段名：");if(!k)return;const it=active().stages[si].items[ii];if(Object.prototype.hasOwnProperty.call(it.fields,k))return alert("字段已存在");it.fields[k]="";this.editItem(si,ii);},
 copyItemMarkdown(si,ii){copy(itemMD(active().stages[si].items[ii]));},
-async copyItemRich(si,ii){const it=active().stages[si].items[ii];let h="<h3>"+esc(it.name)+"</h3>",plain=it.name+"\n\n";Object.keys(it.fields||{}).forEach(k=>{if(it.fields[k]){h+="<p><strong>"+esc(k)+"：</strong></p>"+parseMD(it.fields[k]);plain+=k+"：\n"+it.fields[k]+"\n\n";}});try{if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([h],{type:"text/html"}),"text/plain":new Blob([plain],{type:"text/plain"})})]);alert("富文本已复制");}else await copy(plain);}catch(e){copy(plain);}},
+copyItemRich(si,ii){const it=active().stages[si].items[ii];let h='<div style="font-family:Arial,sans-serif;color:#333;"><h3 style="color:#111827;">'+esc(it.name)+'</h3>';Object.keys(it.fields||{}).forEach(k=>{if(it.fields[k])h+='<p><strong>'+esc(k)+'：</strong></p>'+markdownForExport(it.fields[k]);});h+='</div>';copyRichHTML(h,"条目富文本已复制。可粘贴到微信或 Word。")},
 addItem(si){const n=prompt("条目名称：","新条目");if(n) {active().stages[si].items.push(mkItem(n,{"状态":"待开始","备注":""}));save();}},
 renameStage(si){const n=prompt("阶段名称：",active().stages[si].name);if(n){active().stages[si].name=n;save();}},
 delStage(si){if(!confirm("删除整个阶段及其内容？"))return;active().stages.splice(si,1);save();},
@@ -60,13 +92,13 @@ saveProjName(){active().name=$("m_proj_name").value.trim()||active().name;save()
 exportCurrentMD(){const p=active(),md=projectMD(p);download(p.name+"_AI.md",md,"text/markdown;charset=utf-8");copy(md);},
 exportCurrentJSON(){download(active().name+"_分享.json",JSON.stringify(active(),null,2),"application/json");},
 exportAllJSON(){download("全部项目_备份.json",JSON.stringify(appData,null,2),"application/json");},
-exportHTML(){const p=active();let h='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(p.name)+'</title><style>body{font:15px/1.7 system-ui;max-width:900px;margin:auto;padding:20px;color:#222}table{border-collapse:collapse;width:100%;overflow:auto}td,th{border:1px solid #ccc;padding:8px;text-align:left}th{background:#eee}.item{background:#f8fafc;padding:14px;margin:14px 0;border-radius:8px}</style><script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"><\/script><script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"><\/script><h1>'+esc(p.name)+'</h1>';p.stages.forEach(st=>{h+='<h2>'+esc(st.name)+'</h2>';st.items.forEach(it=>{h+='<section class="item"><h3>'+esc(it.name)+'</h3>';Object.keys(it.fields||{}).forEach(k=>{if(it.fields[k])h+='<h4>'+esc(k)+'</h4><div class="md">'+esc(it.fields[k]).replace(/\n/g,"<br>")+'</div>';});h+='</section>';});});h+='<script>document.querySelectorAll(".md").forEach(e=>{if(window.marked&&window.DOMPurify)e.innerHTML=DOMPurify.sanitize(marked.parse(e.textContent,{gfm:true,breaks:true}));});<\/script></html>';download(p.name+"_排版网页.html",h,"text/html;charset=utf-8");},
+exportHTML(){const p=active();const body=buildProjectRichHTML(p);const h='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(p.name)+'</title><style>body{font:15px/1.7 Arial,sans-serif;max-width:900px;margin:auto;padding:20px;color:#222}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:8px;text-align:left}th{background:#f3f4f6}</style></head><body>'+body+'</body></html>';download(p.name+"_排版网页.html",h,"text/html;charset=utf-8");alert("HTML 文件已生成，请在下载目录中打开或分享。");},
 deleteCurrentProj(){if(!confirm("确定删除当前项目及所有内容？"))return;appData.projects=appData.projects.filter(p=>p.id!==appData.activeId);if(!appData.projects.length)createProject("默认项目");else{appData.activeId=appData.projects[0].id;save();}closeModal();}
 };
 $("mClose").onclick=closeModal;$("projSelect").onchange=e=>{appData.activeId=e.target.value;save();};
 $("btnNewProj").onclick=()=>{const n=prompt("新项目名称：","未命名项目");if(n)createProject(n);};
 $("btnAddStage").onclick=()=>{const n=prompt("新阶段名称：","新阶段");if(n&&active()){active().stages.push({id:uid(),name:n,items:[]});save();}};
-$("btnMenu").onclick=()=>{const b='<div class="field"><label>当前项目名称</label><input id="m_proj_name" value="'+esc(active()?.name||"")+'"><button onclick="_app.saveProjName()">保存名称</button></div><hr><div class="field"><label>导出与分享</label><button style="display:block;width:100%;margin:8px 0;background:#8b5cf6;color:white" onclick="_app.exportHTML()">导出独立网页 HTML</button><button style="display:block;width:100%;margin:8px 0;background:#059669;color:white" onclick="_app.exportCurrentJSON()">分享当前项目 JSON</button><button style="display:block;width:100%;margin:8px 0;background:#4b5563;color:white" onclick="_app.exportAllJSON()">备份全部项目 JSON</button><button style="display:block;width:100%;margin:8px 0;background:#2563eb;color:white" onclick="_app.exportCurrentMD()">导出给 AI 的 Markdown</button></div><div class="field"><label>导入 JSON</label><input type="file" id="import_file" accept=".json"></div><div class="field"><button style="background:#fee2e2;color:#b91c1c;width:100%" onclick="_app.deleteCurrentProj()">删除当前项目</button></div>';openModal("设置与导入导出",b,'<button onclick="closeModal()">关闭</button>');$("import_file").onchange=e=>{const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(d.projects&&Array.isArray(d.projects)){if(!confirm("全量备份，是否按项目 ID 合并？"))return;d.projects.forEach(np=>{const i=appData.projects.findIndex(p=>p.id===np.id);if(i>=0)appData.projects[i]=np;else appData.projects.push(np);});if(!active()&&appData.projects.length)appData.activeId=appData.projects[0].id;}else if(Array.isArray(d.stages)){d.id=uid();d.name=(d.name||"导入项目")+" (导入)";appData.projects.push(d);appData.activeId=d.id;}else return alert("无法识别的 JSON 格式");save();closeModal();alert("导入成功");}catch(err){alert("文件解析失败");}};reader.readAsText(f);};};
+$("btnMenu").onclick=()=>{const b='<div class="field"><label>当前项目名称</label><input id="m_proj_name" value="'+esc(active()?.name||"")+'"><button onclick="_app.saveProjName()">保存名称</button></div><hr><div class="field"><label>导出与分享</label><button style="display:block;width:100%;margin:8px 0;background:#2563eb;color:white" onclick="_app.copyWholeProjectRich()">一键复制整个项目（富文本）</button><button style="display:block;width:100%;margin:8px 0;background:#8b5cf6;color:white" onclick="_app.exportHTML()">导出独立网页 HTML</button><button style="display:block;width:100%;margin:8px 0;background:#059669;color:white" onclick="_app.exportCurrentJSON()">分享当前项目 JSON</button><button style="display:block;width:100%;margin:8px 0;background:#4b5563;color:white" onclick="_app.exportAllJSON()">备份全部项目 JSON</button><button style="display:block;width:100%;margin:8px 0;background:#2563eb;color:white" onclick="_app.exportCurrentMD()">导出给 AI 的 Markdown</button></div><div class="field"><label>导入 JSON</label><input type="file" id="import_file" accept=".json"></div><div class="field"><button style="background:#fee2e2;color:#b91c1c;width:100%" onclick="_app.deleteCurrentProj()">删除当前项目</button></div>';openModal("设置与导入导出",b,'<button onclick="closeModal()">关闭</button>');$("import_file").onchange=e=>{const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(d.projects&&Array.isArray(d.projects)){if(!confirm("全量备份，是否按项目 ID 合并？"))return;d.projects.forEach(np=>{const i=appData.projects.findIndex(p=>p.id===np.id);if(i>=0)appData.projects[i]=np;else appData.projects.push(np);});if(!active()&&appData.projects.length)appData.activeId=appData.projects[0].id;}else if(Array.isArray(d.stages)){d.id=uid();d.name=(d.name||"导入项目")+" (导入)";appData.projects.push(d);appData.activeId=d.id;}else return alert("无法识别的 JSON 格式");save();closeModal();alert("导入成功");}catch(err){alert("文件解析失败");}};reader.readAsText(f);};};
 window.closeModal=closeModal;
 load();render();
 if("serviceWorker" in navigator && location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(()=>{});
