@@ -1,188 +1,74 @@
-<!DOCTYPE html>
-<html lang="zh">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#1f2937">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="本地优先的多项目留档与交接工具">
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f2937"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>项目留档与交接</title>
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icons/icon-192.png">
-<link rel="apple-touch-icon" href="./icons/icon-192.png">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font:15px/1.6 system-ui,-apple-system,sans-serif;background:#f3f4f6;color:#111827;padding-bottom:80px}
-header{position:sticky;top:0;z-index:10;background:#1f2937;color:#fff;padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-header select{flex:1;background:#374151;color:#fff;border:0;padding:8px;border-radius:6px;font-size:14px;outline:none;min-width:120px}
-header button{border:0;border-radius:6px;padding:8px 12px;font-size:14px;background:#4b5563;color:#fff;white-space:nowrap}
-header button.primary{background:#2563eb}
-main{padding:12px;max-width:900px;margin:0 auto}
-.stage{background:#fff;border-radius:12px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.1);overflow:hidden}
-.stage-h{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#f9fafb;border-bottom:1px solid #e5e7eb;flex-wrap:wrap}
-.stage-h h2{font-size:16px;margin:0;flex:1;color:#1f2937}
-.stage-h button{padding:4px 8px;font-size:12px;background:#e5e7eb;color:#374151}
-.item{border-bottom:1px solid #f3f4f6;padding:12px 14px}
-.item:last-child{border-bottom:0}
-.item-h{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
-.item-h .dot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none;background:#9ca3af}
-.item-h .dot.ok{background:#16a34a}.item-h .dot.warn{background:#f59e0b}.item-h .dot.bad{background:#dc2626}
-.item-h .title-wrap{flex:1;min-width:0}
-.item-h .name{font-weight:600;font-size:15px;color:#111827;word-break:break-word}
-.item-h .meta{font-size:12px;color:#6b7280;margin-top:2px}
-.item-body{display:none;margin-top:12px;padding:12px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;color:#334155;overflow-x:auto}
-.item.open .item-body{display:block}
-.item-actions{margin-top:10px;display:flex;gap:8px;justify-content:flex-end}
-.item-actions button{padding:6px 12px;font-size:13px;background:#fff;border:1px solid #d1d5db;color:#374151}
-.empty{text-align:center;color:#9ca3af;padding:30px;font-size:14px}
-.fab{position:fixed;right:20px;bottom:20px;z-index:20;display:flex;flex-direction:column;gap:10px}
-.fab button{width:56px;height:56px;border-radius:50%;font-size:24px;background:#2563eb;color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.4);border:0;display:flex;align-items:center;justify-content:center}
-#modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:10px}
-#modal.show{display:flex}
-.sheet{background:#fff;width:100%;max-width:800px;height:95vh;border-radius:12px;display:flex;flex-direction:column;animation:up .2s ease}
-@keyframes up{from{transform:translateY(30px);opacity:.5}to{transform:none;opacity:1}}
-.sheet-h{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid #e5e7eb}
-.sheet-h h3{margin:0;font-size:18px;flex:1}
-.sheet-b{overflow-y:auto;padding:14px;flex:1}
-.sheet-f{padding:14px;border-top:1px solid #e5e7eb;display:flex;gap:10px;flex-wrap:wrap}
-.sheet-f button{padding:10px 16px;font-size:15px;flex:1}
-.field{margin-bottom:16px}
-.field label{display:block;font-size:13px;font-weight:600;color:#4b5563;margin-bottom:6px}
-.field input,.field textarea{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:12px;font:15px/1.5 system-ui,sans-serif;background:#fff;color:#111827}
-.field textarea{min-height:150px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-@media(max-width:480px){.sheet{height:100vh;border-radius:0;max-width:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font:15px/1.6 system-ui,-apple-system,sans-serif;background:#f3f4f6;color:#111827;padding-bottom:84px}
+header{position:sticky;top:0;z-index:10;background:#1f2937;color:white;padding:10px 14px;display:flex;gap:8px;align-items:center}header select{flex:1;min-width:0;background:#374151;color:white;border:0;padding:9px;border-radius:6px}button{cursor:pointer;border:0;border-radius:6px;padding:8px 12px}header button{background:#4b5563;color:white;white-space:nowrap}
+main{padding:12px;max-width:900px;margin:auto}.stage{background:white;border-radius:12px;margin-bottom:16px;box-shadow:0 1px 3px #0001;overflow:hidden}.stage-h{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#f9fafb;border-bottom:1px solid #e5e7eb;flex-wrap:wrap}.stage-h h2{font-size:16px;margin:0;flex:1}.stage-h button{padding:4px 8px;background:#e5e7eb;color:#374151;font-size:12px}
+.item{border-bottom:1px solid #f3f4f6;padding:12px 14px}.item-h{display:flex;gap:10px;cursor:pointer}.dot{width:10px;height:10px;border-radius:50%;margin-top:7px;flex:none;background:#9ca3af}.dot.ok{background:#16a34a}.dot.warn{background:#f59e0b}.dot.bad{background:#dc2626}.title-wrap{flex:1;min-width:0}.name{font-weight:600;overflow-wrap:anywhere}.meta{font-size:12px;color:#6b7280}.item-body{display:none;margin-top:12px;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;overflow-x:auto}.item.open .item-body{display:block}.field-block{margin-bottom:16px}.field-block:last-child{margin-bottom:0}.field-name{font-weight:650;color:#2563eb;margin-bottom:6px}.markdown-body{overflow-wrap:anywhere}.markdown-body p{margin:0 0 10px}.markdown-body table{border-collapse:collapse;width:100%;margin:10px 0;font-size:13px;background:white;display:block;overflow-x:auto}.markdown-body th,.markdown-body td{border:1px solid #d1d5db;padding:8px 10px;text-align:left;vertical-align:top;min-width:80px}.markdown-body th{background:#f3f4f6}.markdown-body pre{overflow:auto;background:#e5e7eb;padding:10px;border-radius:6px}.markdown-body :first-child{margin-top:0}.item-actions{display:flex;justify-content:flex-end;margin-top:10px}.item-actions button{background:white;border:1px solid #d1d5db;color:#374151}.empty{text-align:center;color:#9ca3af;padding:30px}.fab{position:fixed;right:20px;bottom:20px;z-index:20}.fab button{width:56px;height:56px;border-radius:50%;font-size:24px;background:#2563eb;color:white;box-shadow:0 4px 12px #2563eb66}
+#modal{position:fixed;inset:0;z-index:50;background:#0008;display:none;align-items:center;justify-content:center;padding:10px}#modal.show{display:flex}.sheet{background:white;width:100%;max-width:800px;height:95vh;border-radius:12px;display:flex;flex-direction:column}.sheet-h,.sheet-f{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid #e5e7eb}.sheet-h h3{margin:0;flex:1}.sheet-b{overflow-y:auto;padding:14px;flex:1}.sheet-f{border-top:1px solid #e5e7eb;border-bottom:0;flex-wrap:wrap}.sheet-f button{flex:1;min-width:110px}.field{margin-bottom:16px}.field label{display:block;font-size:13px;font-weight:600;color:#4b5563;margin-bottom:6px}.field input,.field textarea{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:12px;font:15px/1.5 system-ui;background:white;color:#111827}.field textarea{min-height:200px;resize:vertical;font-family:ui-monospace,monospace}
+@media(max-width:480px){.sheet{height:100vh;border-radius:0}}
 </style>
-</head>
-<body>
-<header>
-  <select id="projSelect" aria-label="选择项目"></select>
-  <button id="btnNewProj">新建</button>
-  <button id="btnMenu">设置</button>
-</header>
-<main id="app"></main>
-<div class="fab"><button id="btnAddStage" title="添加阶段" aria-label="添加阶段">＋</button></div>
-<div id="modal">
-  <div class="sheet">
-    <div class="sheet-h"><h3 id="mTitle">编辑</h3><button id="mClose" style="background:none;border:none;font-size:16px;color:#6b7280;padding:4px">关闭</button></div>
-    <div class="sheet-b" id="mBody"></div>
-    <div class="sheet-f" id="mFoot"></div>
-  </div>
-</div>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+</head><body>
+<header><select id="projSelect" aria-label="选择项目"></select><button id="btnNewProj">新建</button><button id="btnMenu">设置</button></header>
+<main id="app"></main><div class="fab"><button id="btnAddStage" title="添加阶段">＋</button></div>
+<div id="modal"><div class="sheet"><div class="sheet-h"><h3 id="mTitle">编辑</h3><button id="mClose">关闭</button></div><div class="sheet-b" id="mBody"></div><div class="sheet-f" id="mFoot"></div></div></div>
 <script>
-(function(){
-"use strict";
-const LS_KEY="lumo_archive_v2";
-const OLD_KEY="lumo_archive_v1";
+(function(){"use strict";
+const LS_KEY="lumo_archive_v3", OLD_KEYS=["lumo_archive_v2","lumo_archive_v1"];
 let appData={projects:[],activeId:""};
-function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
-function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function mkItem(name,fields){return{id:uid(),name,fields:fields||{}}}
-function createProject(name){
- const p={id:uid(),name:name||"未命名项目",updated:new Date().toISOString(),stages:[
-  {id:uid(),name:"01 调研与数据",items:[mkItem("初始工作项",{"输入":"","输出":"","备注":"可以在这里粘贴长文本或 Markdown 表格"})]},
-  {id:uid(),name:"02 架构与评审",items:[]},
-  {id:uid(),name:"03 冻结与交付",items:[]}
- ]};
- appData.projects.push(p);appData.activeId=p.id;save();
-}
-function normalizeProject(p){
- if(!p||!Array.isArray(p.stages))throw new Error("项目格式不正确");
- return{id:p.id||uid(),name:String(p.name||p.project||"导入项目"),updated:p.updated||new Date().toISOString(),stages:p.stages.map(st=>({id:st.id||uid(),name:String(st.name||"未命名阶段"),items:Array.isArray(st.items)?st.items.map(it=>({id:it.id||uid(),name:String(it.name||"未命名条目"),fields:it.fields&&typeof it.fields==="object"&&!Array.isArray(it.fields)?it.fields:{}})):[]}))};
-}
-function load(){
- try{
-  const raw=localStorage.getItem(LS_KEY);
-  if(raw){const d=JSON.parse(raw);if(d&&Array.isArray(d.projects)){appData={projects:d.projects.map(normalizeProject),activeId:d.activeId||""};if(!appData.projects.some(p=>p.id===appData.activeId))appData.activeId=appData.projects[0]?.id||"";if(!appData.projects.length)createProject("默认项目");return}}
-  // 迁移上一版单项目数据，保留旧键作为额外保险
-  const old=localStorage.getItem(OLD_KEY);
-  if(old){const legacy=JSON.parse(old);if(legacy&&Array.isArray(legacy.stages)){const p=normalizeProject(legacy);appData={projects:[p],activeId:p.id};save();return}}
- }catch(e){console.error("数据读取或迁移失败",e);alert("读取旧数据失败。为避免覆盖，未自动重置；请先检查浏览器站点数据。");return}
- createProject("默认项目");
-}
-function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(appData))}catch(e){alert("本地保存失败，可能是存储空间不足。请立即导出 JSON 备份。")}render()}
-function getActiveProj(){return appData.projects.find(p=>p.id===appData.activeId)}
-function render(){
- const sel=document.getElementById("projSelect");
- sel.innerHTML=appData.projects.map(p=>'<option value="'+esc(p.id)+'" '+(p.id===appData.activeId?"selected":"")+'>'+esc(p.name)+'</option>').join("");
- const proj=getActiveProj(),app=document.getElementById("app");if(!proj){app.innerHTML='<div class="empty">没有项目</div>';return}
- let html="";
- proj.stages.forEach((st,si)=>{
-  html+='<section class="stage"><div class="stage-h"><h2>'+esc(st.name)+'</h2><button onclick="window._app.renameStage('+si+')">改名</button><button onclick="window._app.delStage('+si+')">删除</button></div>';
-  if(!st.items.length)html+='<div class="empty">暂无条目</div>';
-  st.items.forEach((it,ii)=>{
-   const status=String(it.fields["状态"]||"");
-   const dot=status.includes("完成")||status.includes("关闭")?"ok":status.includes("阻塞")||status.includes("失败")?"bad":status?"warn":"";
-   html+='<div class="item" id="item-'+si+'-'+ii+'"><div class="item-h" onclick="window._app.toggleItem('+si+','+ii+')"><span class="dot '+dot+'"></span><div class="title-wrap"><div class="name">'+esc(it.name)+'</div><div class="meta">'+esc(status||"未填状态")+'</div></div></div><div class="item-body">';
-   const keys=Object.keys(it.fields||{});if(!keys.length)html+='（空）';
-   keys.forEach(k=>{const v=it.fields[k];if(v!==""&&v!=null)html+='<strong style="color:#2563eb">'+esc(k)+'：</strong><br>'+esc(v)+'<br><br>'});
-   html+='</div><div class="item-actions"><button onclick="window._app.editItem('+si+','+ii+')">编辑 / 复制</button></div></div>';
-  });
-  html+='<div style="padding:10px 14px"><button onclick="window._app.addItem('+si+')" style="width:100%;padding:10px;background:#f3f4f6;border:1px dashed #d1d5db">＋ 添加条目</button></div></section>';
- });
- app.innerHTML=html;
-}
-function openModal(title,bodyHtml,footHtml){document.getElementById("mTitle").textContent=title;document.getElementById("mBody").innerHTML=bodyHtml;document.getElementById("mFoot").innerHTML=footHtml||"";document.getElementById("modal").classList.add("show")}
-function closeModal(){document.getElementById("modal").classList.remove("show")}
-function copyText(text){
- if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(()=>alert("已复制到剪贴板"),()=>fallbackCopy(text))}
- else fallbackCopy(text);
-}
-function fallbackCopy(text){const ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");alert("已复制")}catch(e){alert("复制失败，请手动复制")}ta.remove()}
-function downloadFile(name,text,type){const blob=new Blob([text],{type:type||"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},1000)}
-function projectMarkdown(proj){
- let md="# "+proj.name+"\n\n更新时间："+new Date(proj.updated||Date.now()).toLocaleString()+"\n\n";
- proj.stages.forEach(st=>{md+="## "+st.name+"\n\n";if(!st.items.length)md+="（暂无条目）\n\n";st.items.forEach(it=>{md+="### "+it.name+"\n\n";Object.keys(it.fields||{}).forEach(k=>{const v=it.fields[k];if(v!==""&&v!=null)md+="**"+k+"**：\n"+v+"\n\n"})})});return md;
-}
+const $=id=>document.getElementById(id);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const parseMD=s=>{const raw=window.marked?marked.parse(String(s??""),{gfm:true,breaks:true}):"<pre>"+esc(s)+"</pre>";return window.DOMPurify?DOMPurify.sanitize(raw):"<pre>"+esc(s)+"</pre>";};
+function mkItem(name,fields){return{id:uid(),name,fields};}
+function createProject(name){const p={id:uid(),name,updated:new Date().toISOString(),stages:[{id:uid(),name:"01 调研与数据",items:[]},{id:uid(),name:"02 架构与评审",items:[]}]};appData.projects.push(p);appData.activeId=p.id;save();}
+function migrate(d){if(!d||!Array.isArray(d.projects))return false;appData=d;if(!appData.projects.some(p=>p.id===appData.activeId))appData.activeId=appData.projects[0]?.id||"";return true;}
+function load(){try{const current=localStorage.getItem(LS_KEY);if(current&&migrate(JSON.parse(current)))return;
+for(const key of OLD_KEYS){const raw=localStorage.getItem(key);if(!raw)continue;const d=JSON.parse(raw);if(migrate(d)){localStorage.setItem(LS_KEY,JSON.stringify(appData));return;}}
+}catch(e){console.warn("数据读取/迁移失败",e);}createProject("默认项目");}
+function save(){try{appData.projects.forEach(p=>p.updated=new Date().toISOString());localStorage.setItem(LS_KEY,JSON.stringify(appData));render();}catch(e){alert("本地保存失败。请先导出备份，避免继续编辑造成数据丢失。");}}
+function active(){return appData.projects.find(p=>p.id===appData.activeId);}
+function render(){const sel=$("projSelect");sel.innerHTML=appData.projects.map(p=>'<option value="'+esc(p.id)+'" '+(p.id===appData.activeId?"selected":"")+'>'+esc(p.name)+'</option>').join("");const p=active();if(!p){$("app").innerHTML='<div class="empty">暂无项目</div>';return;}let out="";
+p.stages.forEach((st,si)=>{out+='<section class="stage"><div class="stage-h"><h2>'+esc(st.name)+'</h2><button onclick="_app.renameStage('+si+')">改名</button><button onclick="_app.delStage('+si+')">删除</button></div>';if(!st.items.length)out+='<div class="empty">暂无条目</div>';
+st.items.forEach((it,ii)=>{it.fields=it.fields||{};const status=it.fields["状态"]||"",dot=/完成|关闭/.test(status)?"ok":/阻塞|失败/.test(status)?"bad":status?"warn":"";out+='<div class="item" id="item-'+si+'-'+ii+'"><div class="item-h" onclick="_app.toggleItem('+si+','+ii+')"><span class="dot '+dot+'"></span><div class="title-wrap"><div class="name">'+esc(it.name)+'</div><div class="meta">'+esc(status||"未填状态")+'</div></div></div><div class="item-body">';
+Object.keys(it.fields).forEach(k=>{if(it.fields[k])out+='<div class="field-block"><div class="field-name">'+esc(k)+'：</div><div class="markdown-body">'+parseMD(it.fields[k])+'</div></div>';});out+='</div><div class="item-actions"><button onclick="_app.editItem('+si+','+ii+')">编辑 / 复制</button></div></div>';});
+out+='<div style="padding:10px 14px"><button onclick="_app.addItem('+si+')" style="width:100%;padding:10px;background:#f3f4f6;border:1px dashed #d1d5db">＋ 添加条目</button></div></section>';});$("app").innerHTML=out;}
+function openModal(title,body,foot){$("mTitle").textContent=title;$("mBody").innerHTML=body;$("mFoot").innerHTML=foot||"";$("modal").classList.add("show");}
+function closeModal(){$("modal").classList.remove("show");}
+function download(name,content,type){const a=document.createElement("a"),url=URL.createObjectURL(new Blob([content],{type}));a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+async function copy(text){try{await navigator.clipboard.writeText(text);alert("已复制");}catch(e){const t=document.createElement("textarea");t.value=text;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove();alert("已尝试复制；若失败请手动导出。");}}
+function itemMD(it){let s="### "+it.name+"\n\n";Object.keys(it.fields||{}).forEach(k=>{if(it.fields[k])s+="**"+k+"**：\n"+it.fields[k]+"\n\n";});return s;}
+function projectMD(p){let s="# "+p.name+"\n\n";p.stages.forEach(st=>{s+="## "+st.name+"\n\n";st.items.forEach(it=>s+=itemMD(it));});return s;}
 window._app={
- toggleItem(si,ii){document.getElementById("item-"+si+"-"+ii)?.classList.toggle("open")},
- editItem(si,ii){
-  const it=getActiveProj().stages[si].items[ii];let body='<div class="field"><label>条目名称</label><input id="f_name" value="'+esc(it.name)+'"></div>';
-  Object.keys(it.fields||{}).forEach(k=>{const v=String(it.fields[k]??"");const long=v.length>50||/输入|输出|结论|备注|说明|记录|原文|表格/.test(k);body+='<div class="field"><label>'+esc(k)+'</label>'+(long?'<textarea data-k="'+esc(k)+'" rows="8">'+esc(v)+'</textarea>':'<input data-k="'+esc(k)+'" value="'+esc(v)+'">')+'</div>'});
-  body+='<div style="margin-top:10px"><button id="addFieldBtn" style="padding:8px;border-radius:6px">＋ 自定义字段</button></div>';
-  openModal("编辑条目",body,'<button class="primary" onclick="window._app.saveItem('+si+','+ii+')">保存</button><button onclick="window._app.copyItemMarkdown('+si+','+ii+')" style="background:#e5e7eb;color:#111827">复制该项 MD</button><button onclick="window._app.delItem('+si+','+ii+')" style="background:#fee2e2;color:#dc2626">删除</button>');
-  document.getElementById("addFieldBtn").onclick=()=>{const k=prompt("输入新字段名：");if(!k)return;if(Object.prototype.hasOwnProperty.call(it.fields,k)){alert("字段已存在");return}it.fields[k]="";save();this.editItem(si,ii)};
- },
- saveItem(si,ii){const it=getActiveProj().stages[si].items[ii];it.name=document.getElementById("f_name").value.trim()||it.name;document.querySelectorAll("#mBody [data-k]").forEach(el=>it.fields[el.getAttribute("data-k")]=el.value);closeModal();save()},
- delItem(si,ii){if(!confirm("确定删除此条目？"))return;getActiveProj().stages[si].items.splice(ii,1);closeModal();save()},
- copyItemMarkdown(si,ii){const it=getActiveProj().stages[si].items[ii];let md="### "+it.name+"\n\n";Object.keys(it.fields||{}).forEach(k=>{if(it.fields[k]!==""&&it.fields[k]!=null)md+="**"+k+"**：\n"+it.fields[k]+"\n\n"});copyText(md)},
- addItem(si){const n=prompt("条目名称：","新条目");if(!n)return;getActiveProj().stages[si].items.push(mkItem(n,{"状态":"待开始","备注":""}));save()},
- renameStage(si){const n=prompt("阶段名称：",getActiveProj().stages[si].name);if(n)getActiveProj().stages[si].name=n,save()},
- delStage(si){if(!confirm("删除整个阶段及其内容？"))return;getActiveProj().stages.splice(si,1);save()},
- saveProjName(){const p=getActiveProj();p.name=document.getElementById("m_proj_name").value.trim()||p.name;save();closeModal()},
- exportCurrentMD(){const p=getActiveProj(),md=projectMarkdown(p);downloadFile((p.name||"项目")+"_导出.md",md,"text/markdown");copyText(md)},
- exportCurrentJSON(){const p=getActiveProj();downloadFile((p.name||"项目")+"_分享.json",JSON.stringify(p,null,2),"application/json")},
- exportAllJSON(){downloadFile("全部项目_备份.json",JSON.stringify(appData,null,2),"application/json")},
- deleteCurrentProj(){if(!confirm("确定删除当前项目及所有内容？（无法恢复）"))return;appData.projects=appData.projects.filter(p=>p.id!==appData.activeId);if(!appData.projects.length){createProject("默认项目")}else{appData.activeId=appData.projects[0].id;save()}closeModal()}
+toggleItem(si,ii){$("item-"+si+"-"+ii).classList.toggle("open");},
+editItem(si,ii){const it=active().stages[si].items[ii];let b='<div class="field"><label>条目名称</label><input id="f_name" value="'+esc(it.name)+'"></div>';Object.keys(it.fields||{}).forEach(k=>{const v=String(it.fields[k]??"");const long=v.length>50||/输入|输出|结论|备注|说明|记录|原文|表格/.test(k);b+='<div class="field"><label>'+esc(k)+(long?'（支持 Markdown 表格）':'')+'</label>'+(long?'<textarea data-k="'+esc(k)+'">'+esc(v)+'</textarea>':'<input data-k="'+esc(k)+'" value="'+esc(v)+'">')+'</div>';});b+='<button onclick="_app.addField('+si+','+ii+')">＋ 自定义字段</button>';openModal("编辑条目",b,'<button style="background:#2563eb;color:white" onclick="_app.saveItem('+si+','+ii+')">保存</button><button onclick="_app.copyItemRich('+si+','+ii+')">复制富文本</button><button onclick="_app.copyItemMarkdown('+si+','+ii+')">复制纯 MD</button><button style="background:#fee2e2" onclick="_app.delItem('+si+','+ii+')">删除</button>');},
+saveItem(si,ii){const it=active().stages[si].items[ii];it.name=$("f_name").value.trim()||it.name;document.querySelectorAll("#mBody [data-k]").forEach(el=>it.fields[el.dataset.k]=el.value);closeModal();save();},
+delItem(si,ii){if(!confirm("确定删除此条目？"))return;active().stages[si].items.splice(ii,1);closeModal();save();},
+addField(si,ii){const k=prompt("输入新字段名：");if(!k)return;const it=active().stages[si].items[ii];if(Object.prototype.hasOwnProperty.call(it.fields,k))return alert("字段已存在");it.fields[k]="";this.editItem(si,ii);},
+copyItemMarkdown(si,ii){copy(itemMD(active().stages[si].items[ii]));},
+async copyItemRich(si,ii){const it=active().stages[si].items[ii];let h="<h3>"+esc(it.name)+"</h3>",plain=it.name+"\n\n";Object.keys(it.fields||{}).forEach(k=>{if(it.fields[k]){h+="<p><strong>"+esc(k)+"：</strong></p>"+parseMD(it.fields[k]);plain+=k+"：\n"+it.fields[k]+"\n\n";}});try{if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([h],{type:"text/html"}),"text/plain":new Blob([plain],{type:"text/plain"})})]);alert("富文本已复制");}else await copy(plain);}catch(e){copy(plain);}},
+addItem(si){const n=prompt("条目名称：","新条目");if(n) {active().stages[si].items.push(mkItem(n,{"状态":"待开始","备注":""}));save();}},
+renameStage(si){const n=prompt("阶段名称：",active().stages[si].name);if(n){active().stages[si].name=n;save();}},
+delStage(si){if(!confirm("删除整个阶段及其内容？"))return;active().stages.splice(si,1);save();},
+saveProjName(){active().name=$("m_proj_name").value.trim()||active().name;save();closeModal();},
+exportCurrentMD(){const p=active(),md=projectMD(p);download(p.name+"_AI.md",md,"text/markdown;charset=utf-8");copy(md);},
+exportCurrentJSON(){download(active().name+"_分享.json",JSON.stringify(active(),null,2),"application/json");},
+exportAllJSON(){download("全部项目_备份.json",JSON.stringify(appData,null,2),"application/json");},
+exportHTML(){const p=active();let h='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(p.name)+'</title><style>body{font:15px/1.7 system-ui;max-width:900px;margin:auto;padding:20px;color:#222}table{border-collapse:collapse;width:100%;overflow:auto}td,th{border:1px solid #ccc;padding:8px;text-align:left}th{background:#eee}.item{background:#f8fafc;padding:14px;margin:14px 0;border-radius:8px}</style><script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"><\/script><script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"><\/script><h1>'+esc(p.name)+'</h1>';p.stages.forEach(st=>{h+='<h2>'+esc(st.name)+'</h2>';st.items.forEach(it=>{h+='<section class="item"><h3>'+esc(it.name)+'</h3>';Object.keys(it.fields||{}).forEach(k=>{if(it.fields[k])h+='<h4>'+esc(k)+'</h4><div class="md">'+esc(it.fields[k]).replace(/\n/g,"<br>")+'</div>';});h+='</section>';});});h+='<script>document.querySelectorAll(".md").forEach(e=>{if(window.marked&&window.DOMPurify)e.innerHTML=DOMPurify.sanitize(marked.parse(e.textContent,{gfm:true,breaks:true}));});<\/script></html>';download(p.name+"_排版网页.html",h,"text/html;charset=utf-8");},
+deleteCurrentProj(){if(!confirm("确定删除当前项目及所有内容？"))return;appData.projects=appData.projects.filter(p=>p.id!==appData.activeId);if(!appData.projects.length)createProject("默认项目");else{appData.activeId=appData.projects[0].id;save();}closeModal();}
 };
+$("mClose").onclick=closeModal;$("projSelect").onchange=e=>{appData.activeId=e.target.value;save();};
+$("btnNewProj").onclick=()=>{const n=prompt("新项目名称：","未命名项目");if(n)createProject(n);};
+$("btnAddStage").onclick=()=>{const n=prompt("新阶段名称：","新阶段");if(n&&active()){active().stages.push({id:uid(),name:n,items:[]});save();}};
+$("btnMenu").onclick=()=>{const b='<div class="field"><label>当前项目名称</label><input id="m_proj_name" value="'+esc(active()?.name||"")+'"><button onclick="_app.saveProjName()">保存名称</button></div><hr><div class="field"><label>导出与分享</label><button style="display:block;width:100%;margin:8px 0;background:#8b5cf6;color:white" onclick="_app.exportHTML()">导出独立网页 HTML</button><button style="display:block;width:100%;margin:8px 0;background:#059669;color:white" onclick="_app.exportCurrentJSON()">分享当前项目 JSON</button><button style="display:block;width:100%;margin:8px 0;background:#4b5563;color:white" onclick="_app.exportAllJSON()">备份全部项目 JSON</button><button style="display:block;width:100%;margin:8px 0;background:#2563eb;color:white" onclick="_app.exportCurrentMD()">导出给 AI 的 Markdown</button></div><div class="field"><label>导入 JSON</label><input type="file" id="import_file" accept=".json"></div><div class="field"><button style="background:#fee2e2;color:#b91c1c;width:100%" onclick="_app.deleteCurrentProj()">删除当前项目</button></div>';openModal("设置与导入导出",b,'<button onclick="closeModal()">关闭</button>');$("import_file").onchange=e=>{const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{try{const d=JSON.parse(reader.result);if(d.projects&&Array.isArray(d.projects)){if(!confirm("全量备份，是否按项目 ID 合并？"))return;d.projects.forEach(np=>{const i=appData.projects.findIndex(p=>p.id===np.id);if(i>=0)appData.projects[i]=np;else appData.projects.push(np);});if(!active()&&appData.projects.length)appData.activeId=appData.projects[0].id;}else if(Array.isArray(d.stages)){d.id=uid();d.name=(d.name||"导入项目")+" (导入)";appData.projects.push(d);appData.activeId=d.id;}else return alert("无法识别的 JSON 格式");save();closeModal();alert("导入成功");}catch(err){alert("文件解析失败");}};reader.readAsText(f);};};
 window.closeModal=closeModal;
-document.getElementById("mClose").onclick=closeModal;
-document.getElementById("projSelect").onchange=e=>{appData.activeId=e.target.value;save()};
-document.getElementById("btnNewProj").onclick=()=>{const n=prompt("新项目名称：","未命名项目");if(n)createProject(n)};
-document.getElementById("btnAddStage").onclick=()=>{const n=prompt("新阶段名称：","新阶段");if(n){getActiveProj().stages.push({id:uid(),name:n,items:[]});save()}};
-document.getElementById("btnMenu").onclick=()=>{
- const p=getActiveProj();if(!p)return;
- const body='<div class="field"><label>当前项目名称</label><input id="m_proj_name" value="'+esc(p.name)+'"><button onclick="window._app.saveProjName()" style="margin-top:10px;padding:8px">保存名称</button></div><hr style="border:0;border-top:1px solid #e5e7eb;margin:20px 0"><div class="field"><label>导出与分享</label><button onclick="window._app.exportCurrentMD()" style="width:100%;margin-bottom:10px;padding:12px;background:#2563eb;color:#fff;border-radius:8px">导出当前项目 (Markdown)</button><button onclick="window._app.exportCurrentJSON()" style="width:100%;margin-bottom:10px;padding:12px;background:#059669;color:#fff;border-radius:8px">分享当前项目 (.json)</button><button onclick="window._app.exportAllJSON()" style="width:100%;margin-bottom:10px;padding:12px;background:#4b5563;color:#fff;border-radius:8px">备份所有项目 (.json)</button></div><div class="field"><label>导入数据</label><input type="file" id="import_file" accept=".json,application/json" style="padding:10px;border:1px solid #ccc;width:100%"><div style="font-size:12px;color:#6b7280;margin-top:4px">导入单项目分享包会作为新项目追加；全量备份可合并。</div></div><div class="field"><label>危险操作</label><button onclick="window._app.deleteCurrentProj()" style="width:100%;padding:10px;background:#fee2e2;color:#dc2626;border-radius:8px">删除当前项目</button></div>';
- openModal("设置与导入导出",body,'<button onclick="closeModal()">关闭</button>');
- document.getElementById("import_file").onchange=e=>{
-  const file=e.target.files[0];if(!file)return;const r=new FileReader();
-  r.onload=()=>{try{
-   const d=JSON.parse(r.result);
-   if(Array.isArray(d.projects)){
-    if(!confirm("这是全量备份文件，是否合并到当前数据？（同 ID 项目将被覆盖）"))return;
-    d.projects.forEach(raw=>{const np=normalizeProject(raw),i=appData.projects.findIndex(x=>x.id===np.id);if(i>=0)appData.projects[i]=np;else appData.projects.push(np)});
-    if(d.activeId&&appData.projects.some(x=>x.id===d.activeId))appData.activeId=d.activeId;
-    save();alert("导入成功");closeModal();
-   }else if(Array.isArray(d.stages)){
-    const np=normalizeProject(d);np.id=uid();np.name+=" (导入)";appData.projects.push(np);appData.activeId=np.id;save();alert("项目分享包导入成功");closeModal();
-   }else alert("无法识别的文件格式");
-  }catch(err){alert("文件解析失败或数据结构不完整")}};
-  r.readAsText(file);
- };
-};
 load();render();
-if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.error("Service Worker 注册失败",e)))}
+if("serviceWorker" in navigator && location.protocol!=="file:")navigator.serviceWorker.register("./sw.js").catch(()=>{});
 })();
-</script>
-</body>
-</html>
+</script></body></html>
