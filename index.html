@@ -1,256 +1,290 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#12100e">
-<title>收拢 · 多 AI 对话中转台</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f2937">
+<meta name="description" content="本地优先的项目工作流程留档工具">
+<title>项目留档</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
-<link rel="stylesheet" href="./app.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:#f3f4f6;color:#111827;padding-bottom:80px}
+header{position:sticky;top:0;z-index:10;background:#1f2937;color:#fff;padding:12px 14px;display:flex;gap:8px;align-items:center}
+header h1{font-size:16px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button{border:0;border-radius:8px;padding:8px 12px;font-size:14px;background:#e5e7eb;color:#111827}
+button.primary{background:#2563eb;color:#fff}
+button.danger{background:#dc2626;color:#fff}
+main{padding:12px;max-width:900px;margin:0 auto}
+.stage{background:#fff;border-radius:12px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.06);overflow:hidden}
+.stage-h{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#fff;border-bottom:1px solid #f3f4f6}
+.stage-h h2{font-size:15px;margin:0;flex:1}
+.stage-h .cnt{font-size:12px;color:#6b7280}
+.item{padding:12px 14px;border-bottom:1px solid #f3f4f6;display:flex;gap:10px;align-items:flex-start}
+.item:last-child{border-bottom:0}
+.item .info{flex:1;min-width:0}
+.item .name{font-weight:600;font-size:14px;margin-bottom:2px;word-break:break-word}
+.item .meta{font-size:12px;color:#6b7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none;background:#9ca3af}
+.item .dot.ok{background:#16a34a}.item .dot.warn{background:#f59e0b}.item .dot.bad{background:#dc2626}
+.empty{text-align:center;color:#9ca3af;padding:24px;font-size:14px}
+.fab{position:fixed;right:16px;bottom:16px;z-index:20;display:flex;flex-direction:column;gap:8px}
+.fab button{width:52px;height:52px;border-radius:50%;font-size:22px;background:#2563eb;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+#modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.4);display:none;align-items:flex-end}
+#modal.show{display:flex}
+.sheet{background:#fff;width:100%;max-height:92vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column;animation:up .2s ease}
+@keyframes up{from{transform:translateY(30px);opacity:.5}to{transform:none;opacity:1}}
+.sheet-h{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #e5e7eb}
+.sheet-h h3{margin:0;font-size:16px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet-b{overflow:auto;padding:12px 14px;flex:1}
+.sheet-f{padding:12px 14px;border-top:1px solid #e5e7eb;display:flex;gap:8px;flex-wrap:wrap}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:#6b7280;margin-bottom:4px}
+.field textarea,.field input{width:100%;border:1px solid #d1d5db;border-radius:8px;padding:10px;font:14px/1.5 inherit;background:#fff;color:#111827;resize:vertical;min-height:40px}
+.field textarea{min-height:80px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.field textarea.mono{white-space:pre;overflow:auto}
+.hint{font-size:12px;color:#9ca3af;margin-top:4px}
+@media(max-width:480px){header h1{font-size:15px}}
+</style>
 </head>
 <body>
-
-<header class="topbar">
-  <div class="brand">
-    <span class="dot"></span>
-    <h1>收拢</h1>
-  </div>
-  <div class="stat" id="topStat">0 条 · 0 字</div>
+<header>
+  <h1 id="title">项目留档</h1>
+  <button id="btnExport">导出</button>
+  <button id="btnMenu">菜单</button>
 </header>
-
-<main id="main">
-
-  <!-- 收件箱 -->
-  <section class="view" id="view-inbox" data-view="inbox">
-    <div class="toolbar">
-      <input type="search" id="search" placeholder="搜内容 / 来源 / 标签，空格分词" autocomplete="off">
-      <select id="sortSel" class="sort" aria-label="排序方式">
-        <option value="new">最新</option>
-        <option value="old">最早</option>
-        <option value="long">最长</option>
-        <option value="short">最短</option>
-        <option value="source">按来源</option>
-      </select>
+<main id="app"></main>
+<div class="fab"><button id="btnAddStage" title="添加阶段">＋</button></div>
+<div id="modal">
+  <div class="sheet">
+    <div class="sheet-h">
+      <h3 id="mTitle">编辑</h3>
+      <button id="mClose">关闭</button>
     </div>
-    <div class="chips" id="filterChips">
-      <button class="chip on" data-filter="all">全部</button>
-      <button class="chip" data-filter="pinned">置顶</button>
-      <button class="chip" data-filter="today">今天</button>
-      <button class="chip" data-filter="dup">重复</button>
-      <button class="chip" data-filter="group">按会话</button>
-    </div>
-    <div class="chips tags" id="tagChips" hidden></div>
-    <div id="inboxList" class="list"></div>
-    <button class="btn ghost wide" id="loadMore" hidden>显示更多</button>
-    <p class="empty" id="inboxEmpty">还没有内容。<br>去「抓取」放一段进来，或在别的 App 里长按文字 → 分享 → 收拢。</p>
-  </section>
-
-  <!-- 抓取 -->
-  <section class="view" id="view-capture" data-view="capture" hidden>
-    <div class="card">
-      <label class="lbl" for="capText">粘贴 / 输入内容</label>
-      <textarea id="capText" class="grow" rows="7" placeholder="在这里长按粘贴。没有复制按钮、剪贴板被锁的场合，用系统的「分享」送进来。"></textarea>
-      <div class="row wrap" id="capSources"></div>
-      <input id="capSpeaker" class="line" placeholder="发言者 / AI 名称（可手动填写，如：ChatGPT）">
-      <input id="capNote" class="line" placeholder="补充说明（可选：第几轮、话题、备注）">
-      <input id="capTags" class="line" placeholder="标签（可空格分隔，如：论文 待核实）">
-      <div class="row">
-        <button class="btn primary" id="capSave">存入收件箱</button>
-        <button class="btn" id="capClip">读剪贴板</button>
-      </div>
-      <div class="hint" id="capCount">0 字</div>
-    </div>
-
-    <div class="card">
-      <div class="cardhead">
-        <h2>截图取字</h2>
-        <span class="tag">离线 OCR</span>
-      </div>
-      <p class="sub">连选中都不让选的地方（比如电报私密频道），截屏丢进来硬认字。首次要点一次联网下载识别模型。</p>
-      <input type="file" id="ocrFile" accept="image/*" class="filebtn">
-      <div class="hint" id="ocrStat"></div>
-      <textarea id="ocrOut" class="grow" rows="4" placeholder="识别结果会出现在这里，可改完再存"></textarea>
-      <div class="row wrap">
-        <input id="ocrSpeaker" class="line grow1" placeholder="这段是谁说的（可选）">
-        <input id="ocrTags" class="line grow1" placeholder="标签（可选）">
-      </div>
-      <div class="row">
-        <button class="btn primary" id="ocrSave">存进收件箱</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- 合成 -->
-  <section class="view" id="view-compose" data-view="compose" hidden>
-    <div class="card" id="pickedCard">
-      <div class="cardhead">
-        <h2>已选 <span id="pickedCount">0</span> 条</h2>
-        <button class="link" id="clearPicked">清空</button>
-      </div>
-      <p class="sub" id="pickedMeta">0 字</p>
-      <ol class="picked" id="pickedList"></ol>
-      <p class="empty sm" id="pickedEmpty">回「收件箱」勾几条，或者点下面的按钮把最近的内容拉进来。</p>
-      <div class="row">
-        <button class="btn" id="pickRecent">拉最近 3 条</button>
-        <button class="btn" id="pickAll">全选今天</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <label class="lbl" for="tpl">怎么合</label>
-      <select id="tpl"></select>
-      <p class="sub" id="tplDesc"></p>
-
-      <div id="customWrap" hidden>
-        <label class="lbl" for="customTpl">自定义模板</label>
-        <textarea id="customTpl" rows="6" class="mono" placeholder="{{blocks}} 是拼好的内容，{{extra}} 是你补的那句"></textarea>
-        <div class="row">
-          <button class="btn sm" id="customReset">恢复默认</button>
-          <span class="hint" id="customStat">改完自动保存</span>
-        </div>
-      </div>
-
-      <label class="lbl" for="extra">补一句你想问的（会接在最后）</label>
-      <textarea id="extra" rows="3" placeholder="比如：以上三份回答哪份更可信？还有哪些没说的？"></textarea>
-
-      <div class="row wrap">
-        <label class="field">单段上限
-          <input type="number" id="chunkSize" value="3000" min="300" step="100" inputmode="numeric"> 字
-        </label>
-        <label class="field check"><input type="checkbox" id="chunkMark" checked> 段首标注（1/3）</label>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="cardhead">
-        <h2>成品</h2>
-        <span class="tag" id="outStat">0 字 · 1 段</span>
-      </div>
-      <textarea id="out" class="grow mono" rows="10" readonly></textarea>
-      <div class="row wrap">
-        <button class="btn primary" id="copyOut">复制全文</button>
-        <button class="btn" id="shareOut">分享给 App</button>
-        <button class="btn" id="dlOut">下载 .md</button>
-      </div>
-      <p class="hint" id="outHint"></p>
-    </div>
-
-    <div class="card" id="partsCard" hidden>
-      <div class="cardhead"><h2>分段复制</h2><span class="tag" id="partsTag"></span></div>
-      <p class="sub">一次粘一大坨容易把输入法搞卡、也可能被截断。这里一段一段来，粘完回来点「下一段」。整段复制始终不受字数限制。</p>
-      <div class="row wrap" id="partsBtns"></div>
-    </div>
-  </section>
-
-  <!-- 更多 -->
-  <section class="view" id="view-more" data-view="more" hidden>
-    <div class="card">
-      <div class="cardhead"><h2>今日额度</h2><span class="tag" id="quotaDate"></span></div>
-      <p class="sub">上传文件有次数限制的平台，点一下就扣一次。归零了就走文本模式——把内容当正文发，不占附件次数。</p>
-      <div class="quotas" id="quotas"></div>
-      <p class="hint" id="quotaHint"></p>
-    </div>
-
-    <div class="card">
-      <div class="cardhead"><h2>库体检</h2><span class="tag" id="diagTag">—</span></div>
-      <div class="diag" id="diagBox"></div>
-      <div class="row wrap">
-        <button class="btn sm" id="dedupeBtn">查重并合并</button>
-        <button class="btn sm" id="persistBtn">申请常驻存储</button>
-        <button class="btn sm" id="snapshotBtn">恢复导入前快照</button>
-      </div>
-      <p class="hint" id="diagHint"></p>
-    </div>
-
-    <div class="card">
-      <div class="cardhead"><h2>回收站</h2><span class="tag" id="trashTag">0</span></div>
-      <div id="trashList" class="list sm"></div>
-      <p class="empty sm" id="trashEmpty">空的。删掉的东西会先躺这儿 7 天。</p>
-      <div class="row">
-        <button class="btn sm" id="trashClear">清空回收站</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="cardhead"><h2>备份</h2><span class="tag" id="backupTag"></span></div>
-      <p class="sub">全部数据只在这台手机里。换机或清缓存前导出一次。导入会先扫描，再让你选怎么合。</p>
-      <div class="row wrap">
-        <button class="btn" id="expJson">导出备份</button>
-        <button class="btn" id="impJson">导入备份</button>
-        <button class="btn" id="expMd">导出 Markdown</button>
-        <input type="file" id="impFile" accept="application/json,.json" hidden>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="cardhead"><h2>收拢方式</h2></div>
-      <label class="field check"><input type="checkbox" id="autoShare"> 从别的 App 分享进来就直接存（不用再点保存）</label>
-      <label class="field check"><input type="checkbox" id="autoInbox"> 保存后自动回收件箱</label>
-      <p class="hint">分享进来的内容先落到本地，再在下次打开时入库；大段文字走 POST，不受地址栏长度限制。</p>
-    </div>
-
-    <div class="card">
-      <div class="cardhead"><h2>安装到桌面</h2></div>
-      <p class="sub">Chrome 打开本页 → 右上角 ⋮ → 「添加到主屏幕」。装好后，别的 App 里分享文字时，系统分享面板里会出现「收拢」。</p>
-      <div class="row wrap">
-        <button class="btn" id="installBtn" hidden>安装</button>
-        <button class="btn" id="demoBtn">塞几条示例</button>
-      </div>
-    </div>
-
-    <p class="foot">本地优先 · 无账号 · 不上传任何内容</p>
-  </section>
-
-</main>
-
-<!-- 批量条 -->
-<div class="batchbar" id="batchbar" hidden>
-  <div class="bb-main">
-    <span id="batchInfo">已选 0 条</span>
-    <button class="btn primary sm" id="batchGo">去合成</button>
-  </div>
-  <div class="bb-acts">
-    <button data-batch="tag">标签</button>
-    <button data-batch="pin">置顶</button>
-    <button data-batch="collapse">并一条</button>
-    <button data-batch="export">导出</button>
-    <button data-batch="del" class="del">删除</button>
-    <button data-batch="clear">取消</button>
+    <div class="sheet-b" id="mBody"></div>
+    <div class="sheet-f" id="mFoot"></div>
   </div>
 </div>
-
-<nav class="tabbar">
-  <button class="tab on" data-go="inbox"><span>收件箱</span><i id="tabBadge"></i></button>
-  <button class="tab" data-go="capture"><span>抓取</span></button>
-  <button class="tab" data-go="compose"><span>合成</span></button>
-  <button class="tab" data-go="more"><span>更多</span></button>
-</nav>
-
-
-<!-- 页面内悬浮快速录入；网页不能覆盖其他 App -->
-<button class="quick-fab" id="quickFab" type="button" aria-label="快速收拢">＋</button>
-<section class="quick-panel" id="quickPanel" hidden aria-label="快速收拢">
-  <div class="cardhead">
-    <h2>快速收拢</h2>
-    <button class="link" id="quickClose" type="button">收起</button>
-  </div>
-  <div class="quick-body">
-    <input id="quickSpeaker" class="line" placeholder="谁说的？例如：DeepSeek">
-    <textarea id="quickText" rows="4" placeholder="粘贴或输入这段 AI 回复"></textarea>
-    <input id="quickNote" class="line" placeholder="补充说明（可选）">
-    <input id="quickTags" class="line" placeholder="标签（可选）">
-  </div>
-  <div class="row wrap quick-foot">
-    <button class="btn primary" id="quickSave" type="button">保存这段</button>
-    <button class="btn" id="quickClip" type="button">读剪贴板</button>
-    <button class="btn" id="quickGoInbox" type="button">查看收件箱</button>
-  </div>
-</section>
-
-<div class="toast" id="toast" hidden></div>
-
-<script type="module" src="./src/app.js"></script>
+<script>
+(function(){
+"use strict";
+var LS="lumo_archive_v1";
+var state=null;
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function defaultTemplate(){
+  return {
+    project:"个人内容收集与管理",
+    updated:new Date().toISOString(),
+    stages:[
+      {id:uid(),name:"01 立项与边界",items:[
+        mkItem("需求受理与边界确认",{"工作项":"WI-01","发起":"用户 → LUMO","执行":"LUMO","核查":"核查方","输入":"","输出":"边界单：必做/延后/不做","结论":"","P0/P1/P2/P3":"","未关闭项":"","状态":"待开始","备注":""})
+      ]},
+      {id:uid(),name:"02 调研",items:[
+        mkItem("多方向调研（组数自定义）",{"工作项":"WI-02","发起":"LUMO","执行":"调研 AI","核查":"核查方","输入":"","输出":"调研记录","结论":"","P0/P1/P2/P3":"","未关闭项":"","状态":"待开始","备注":"可复制此工作项，按组增删"})
+      ]},
+      {id:uid(),name:"03 分组审核与合并",items:[]},
+      {id:uid(),name:"04 仲裁",items:[]},
+      {id:uid(),name:"05 社区/中英文需求排查",items:[]},
+      {id:uid(),name:"06 设计方向探索",items:[]},
+      {id:uid(),name:"07 探索合并稿审核",items:[]},
+      {id:uid(),name:"08 PRD 撰写",items:[]},
+      {id:uid(),name:"09 红队攻击",items:[]},
+      {id:uid(),name:"10 裁决与修订",items:[]},
+      {id:uid(),name:"11 冻结核查",items:[]},
+      {id:uid(),name:"12 发布留档",items:[]},
+      {id:uid(),name:"13 实验跟踪",items:[]},
+      {id:uid(),name:"14 变更控制",items:[]}
+    ]
+  };
+}
+function mkItem(name,fields){
+  var f={};Object.keys(fields).forEach(function(k){f[k]=fields[k]});
+  return {id:uid(),name:name,fields:f};
+}
+function load(){
+  try{var raw=localStorage.getItem(LS);if(raw){state=JSON.parse(raw);return}}catch(e){}
+  state=defaultTemplate();save();
+}
+function save(){
+  state.updated=new Date().toISOString();
+  try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){alert("本地存储失败，请导出备份")}
+}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function render(){
+  document.getElementById("title").textContent=state.project||"项目留档";
+  var app=document.getElementById("app");
+  if(!state.stages.length){app.innerHTML='<div class="empty">还没有阶段，点右下角 ＋ 添加</div>';return}
+  var h="";
+  state.stages.forEach(function(st,si){
+    h+='<section class="stage" data-si="'+si+'">';
+    h+='<div class="stage-h"><h2>'+esc(st.name)+'</h2><span class="cnt">'+st.items.length+' 项</span>';
+    h+='<button data-act="renameStage" data-si="'+si+'">改名</button>';
+    h+='<button data-act="delStage" data-si="'+si+'">删除</button></div>';
+    if(!st.items.length){h+='<div class="empty" style="padding:14px">暂无工作项</div>'}
+    st.items.forEach(function(it,ii){
+      var status=it.fields["状态"]||"";
+      var dot=status.indexOf("完成")>=0||status.indexOf("关闭")>=0?"ok":status.indexOf("阻塞")>=0||status.indexOf("失败")>=0?"bad":status?"warn":"";
+      var sub=(it.fields["结论"]||it.fields["输出"]||"").slice(0,60);
+      h+='<div class="item" data-act="editItem" data-si="'+si+'" data-ii="'+ii+'">';
+      h+='<span class="dot '+dot+'"></span><div class="info">';
+      h+='<div class="name">'+esc(it.name)+'</div>';
+      h+='<div class="meta">'+esc(status||"未填状态")+(sub?' · '+esc(sub):'')+'</div>';
+      h+='</div></div>';
+    });
+    h+='<div style="padding:10px 14px"><button data-act="addItem" data-si="'+si+'">＋ 添加工作项</button></div>';
+    h+='</section>';
+  });
+  app.innerHTML=h;
+}
+function openSheet(title,bodyHtml,footHtml){
+  document.getElementById("mTitle").textContent=title;
+  document.getElementById("mBody").innerHTML=bodyHtml;
+  document.getElementById("mFoot").innerHTML=footHtml||"";
+  document.getElementById("modal").classList.add("show");
+}
+function closeSheet(){document.getElementById("modal").classList.remove("show")}
+function editItem(si,ii){
+  var it=state.stages[si].items[ii];
+  var keys=Object.keys(it.fields);
+  var h='<div class="field"><label>工作项名称</label><input id="f_name" value="'+esc(it.name)+'"></div>';
+  keys.forEach(function(k){
+    var v=it.fields[k];
+    var isLong=(v&&v.length>60)||/备注|输入|输出|结论|未关闭|说明|记录|原文|表格/.test(k);
+    if(isLong){
+      h+='<div class="field"><label>'+esc(k)+'</label><textarea class="mono" data-k="'+esc(k)+'" rows="4">'+esc(v)+'</textarea><div class="hint">支持直接粘贴 Markdown 表格，原样保存</div></div>';
+    }else{
+      h+='<div class="field"><label>'+esc(k)+'</label><input data-k="'+esc(k)+'" value="'+esc(v)+'"></div>';
+    }
+  });
+  h+='<div style="margin-top:8px"><button id="btnAddField">＋ 添加自定义字段</button> <button id="btnCopyItem">复制此项 Markdown</button></div>';
+  openSheet("编辑工作项",h,
+    '<button class="primary" id="btnSaveItem">保存</button>'+
+    '<button class="danger" id="btnDelItem">删除</button>'+
+    '<button id="btnCloseItem">取消</button>'
+  );
+  document.getElementById("btnCloseItem").onclick=closeSheet;
+  document.getElementById("btnAddField").onclick=function(){
+    var k=prompt("字段名");if(!k)return;
+    if(it.fields[k]!=null){alert("字段已存在");return}
+    it.fields[k]="";save();closeSheet();editItem(si,ii);
+  };
+  document.getElementById("btnSaveItem").onclick=function(){
+    it.name=document.getElementById("f_name").value.trim()||it.name;
+    document.querySelectorAll("#mBody [data-k]").forEach(function(el){
+      it.fields[el.getAttribute("data-k")]=el.value;
+    });
+    save();render();closeSheet();
+  };
+  document.getElementById("btnDelItem").onclick=function(){
+    if(!confirm("删除此工作项？"))return;
+    state.stages[si].items.splice(ii,1);save();render();closeSheet();
+  };
+  document.getElementById("btnCopyItem").onclick=function(){
+    var md="# "+it.name+"\n\n";
+    Object.keys(it.fields).forEach(function(k){md+="**"+k+"**：\n"+it.fields[k]+"\n\n"});
+    copyText(md);
+  };
+}
+function copyText(t){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(function(){alert("已复制")},function(){fallbackCopy(t)});
+  }else fallbackCopy(t);
+}
+function fallbackCopy(t){
+  var ta=document.createElement("textarea");ta.value=t;ta.style.position="fixed";ta.style.opacity="0";
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand("copy");alert("已复制")}catch(e){alert("复制失败，请手动选择")}
+  document.body.removeChild(ta);
+}
+function exportMarkdown(){
+  var md="# "+(state.project||"项目留档")+"\n\n更新："+new Date(state.updated).toLocaleString()+"\n\n";
+  state.stages.forEach(function(st){
+    md+="## "+st.name+"\n\n";
+    if(!st.items.length){md+="_（暂无工作项）_\n\n";return}
+    st.items.forEach(function(it){
+      md+="### "+it.name+"\n\n";
+      Object.keys(it.fields).forEach(function(k){
+        var v=it.fields[k];
+        if(v==null||v==="")return;
+        if(v.indexOf("\n")>=0){md+="**"+k+"**：\n\n"+v+"\n\n"}
+        else{md+="- **"+k+"**："+v+"\n"}
+      });
+      md+="\n";
+    });
+  });
+  download("项目留档.md",md,"text/markdown");
+  copyText(md);
+  alert("已生成并复制 Markdown；若浏览器未下载，可直接粘贴。");
+}
+function download(name,text,type){
+  try{
+    var blob=new Blob([text],{type:type||"text/plain;charset=utf-8"});
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+    document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);
+  }catch(e){}
+}
+function exportJSON(){download("项目留档备份.json",JSON.stringify(state,null,2),"application/json")}
+function importJSON(file){
+  var r=new FileReader();
+  r.onload=function(){
+    try{var d=JSON.parse(r.result);if(!d.stages)throw 0;state=d;save();render();alert("导入成功")}
+    catch(e){alert("文件格式不对")}
+  };
+  r.readAsText(file);
+}
+document.getElementById("app").addEventListener("click",function(e){
+  var t=e.target.closest("[data-act]");if(!t)return;
+  var act=t.getAttribute("data-act");
+  var si=parseInt(t.getAttribute("data-si"),10);
+  var ii=parseInt(t.getAttribute("data-ii"),10);
+  if(act==="editItem"){editItem(si,ii);return}
+  if(act==="addItem"){
+    var n=prompt("工作项名称","新工作项");if(!n)return;
+    state.stages[si].items.push(mkItem(n,{"工作项":"","发起":"","执行":"","核查":"","输入":"","输出":"","结论":"","P0/P1/P2/P3":"","未关闭项":"","状态":"待开始","备注":""}));
+    save();render();return;
+  }
+  if(act==="renameStage"){
+    var nn=prompt("阶段名称",state.stages[si].name);if(!nn)return;
+    state.stages[si].name=nn;save();render();return;
+  }
+  if(act==="delStage"){
+    if(!confirm("删除阶段及其工作项？"))return;
+    state.stages.splice(si,1);save();render();return;
+  }
+});
+document.getElementById("btnAddStage").onclick=function(){
+  var n=prompt("阶段名称","新阶段");if(!n)return;
+  state.stages.push({id:uid(),name:n,items:[]});save();render();
+};
+document.getElementById("btnExport").onclick=function(){
+  var act=prompt("输入：1=导出 Markdown，2=导出 JSON 备份，3=导入 JSON 备份");
+  if(act==="1")exportMarkdown();
+  else if(act==="2")exportJSON();
+  else if(act==="3"){
+    var inp=document.createElement("input");inp.type="file";inp.accept=".json,application/json";
+    inp.onchange=function(){if(inp.files[0])importJSON(inp.files[0])};inp.click();
+  }
+};
+document.getElementById("btnMenu").onclick=function(){
+  var h='<div class="field"><label>项目名称</label><input id="m_proj" value="'+esc(state.project)+'"></div>'+
+        '<div class="field"><label>说明</label><div class="hint">数据存在本浏览器本地。换浏览器或清缓存会丢，请定期“导出 JSON 备份”。表格字段用多行框原样保存。</div></div>';
+  openSheet("菜单",h,
+    '<button class="primary" id="m_saveProj">保存名称</button>'+
+    '<button id="m_close">关闭</button>'
+  );
+  document.getElementById("m_close").onclick=closeSheet;
+  document.getElementById("m_saveProj").onclick=function(){
+    state.project=document.getElementById("m_proj").value.trim()||state.project;
+    save();render();closeSheet();
+  };
+};
+document.getElementById("mClose").onclick=closeSheet;
+document.getElementById("modal").addEventListener("click",function(e){if(e.target.id==="modal")closeSheet()});
+load();render();
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(e){console.error("SW registration failed",e)})})}
+})();
+</script>
 </body>
 </html>
